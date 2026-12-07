@@ -1184,6 +1184,34 @@ body.sgd .sgctb{font-size:20px;font-weight:600}
 body.sgm .sortedbar{margin:8px 14px 4px}
 body.sgm .sortedrow>span{min-width:0;width:100%}
 body.sgm .sortedseg button{padding:5px 9px}
+
+/* Claude */
+#claudep{position:fixed;top:0;right:0;bottom:0;width:400px;max-width:100vw;z-index:90;display:flex;flex-direction:column;background:var(--surface,var(--bg));border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.25)}
+#claudep .clh{display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-bottom:1px solid var(--line)}
+#claudep .clh>svg{width:18px;height:18px;color:#d97757}
+#claudep .clh select{background:transparent;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 4px;font:inherit;font-size:12px}
+#claudep .clh .ic svg{width:16px;height:16px}
+.clkey{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--muted)}
+.clkey a{color:var(--accent)}
+.clkey input{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--fg);font:inherit}
+.clmsgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.clempty{color:var(--muted);font-size:13px;line-height:1.5}
+.clm{max-width:88%;padding:8px 11px;border-radius:12px;font-size:14px;line-height:1.45;white-space:normal;word-wrap:break-word}
+.clm.u{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.clm.a{align-self:flex-start;background:color-mix(in srgb,var(--fg) 7%,transparent);border-bottom-left-radius:4px}
+.clm.t{align-self:flex-start;font-size:12px;color:var(--muted);padding:2px 4px;display:flex;align-items:center;gap:6px}
+.clm.t svg{width:13px;height:13px;color:#4caf50}
+.clm.e{align-self:stretch;background:color-mix(in srgb,#e5484d 15%,transparent);color:#ff9592;font-size:13px}
+.clm.busy{display:flex;gap:4px}.clm.busy i{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:clb 1s infinite}.clm.busy i:nth-child(2){animation-delay:.2s}.clm.busy i:nth-child(3){animation-delay:.4s}
+@keyframes clb{0%,100%{opacity:.3}50%{opacity:1}}
+.clin{display:flex;align-items:flex-end;gap:6px;padding:10px;border-top:1px solid var(--line)}
+.clin textarea{flex:1;resize:none;max-height:140px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 10px;color:var(--fg);font:inherit;font-size:14px}
+.clin .btn{height:38px;min-width:38px;padding:0 10px}
+.clin .ic.on{color:#e5484d}
+.tbar .clbtn svg{color:#d97757}
+#tabbar [data-x=claude] svg{color:#d97757}
+body.sgd.clopen #app{margin-right:400px}
+body.sgm #claudep{width:100vw;border-left:0;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
 </style>
 </head>
 <body>
@@ -1225,7 +1253,7 @@ body.sgm .sortedseg button{padding:5px 9px}
 <div id="toast" hidden></div>
 <div id="modal" hidden></div>
 
-<script type="module" src="app.js?v=20261207e"></script>
+<script type="module" src="app.js?v=20261207f"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>

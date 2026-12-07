@@ -1718,3 +1718,79 @@ const sortedCount=()=>allTasks().filter(t=>open(t)&&!t.start&&!t.deadline&&!t.pa
 {const _rsc=render;render=function(){_rsc();if(!S.meta)return;const n=sortedCount();document.querySelectorAll('#side [data-nav=sorted]').forEach(b=>{b.querySelector('.n')?.remove();if(n)b.insertAdjacentHTML('beforeend',`<span class="n">${n}</span>`)})}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sortedby],[data-sortedshow]');if(!b)return;const st=S.meta.settings;if(b.dataset.sortedby)st.sortedBy=b.dataset.sortedby;else st.sortedShow=b.dataset.sortedshow;saveMeta();render()});
 document.addEventListener('change',e=>{if(!e.target.matches('[data-sortedinbox]'))return;S.meta.settings.sortedInbox=e.target.checked;saveMeta();render()});
+
+// ===== Claude внутри приложения =====
+ICONS.claude='<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/>';
+const CL={open:false,busy:false,msgs:[],view:[]};
+try{const z=JSON.parse(localStorage.getItem('gr_claude')||'null');if(z){CL.msgs=z.msgs||[];CL.view=z.view||[]}}catch(e){}
+const clSave=()=>{try{localStorage.setItem('gr_claude',JSON.stringify({msgs:CL.msgs.slice(-40),view:CL.view.slice(-80)}))}catch(e){}};
+const clModel=()=>S.meta.settings.claudeModel||'claude-sonnet-5-5';
+const clProjPath=p=>{const parts=[];let x=p,k=0;while(x&&k++<6){parts.unshift(x.title);x=proj(x.parentId)}return parts.join(' / ')};
+const clFindProj=n=>{if(!n)return null;const q=String(n).toLowerCase().trim();const ps=S.meta.projects.filter(p=>!p.archived);return ps.find(p=>clProjPath(p).toLowerCase()===q)||ps.find(p=>p.title.toLowerCase()===q)||ps.find(p=>clProjPath(p).toLowerCase().includes(q))||null};
+const clTag=(n,make)=>{const q=String(n).replace(/^#/,'').trim();let t=S.meta.tags.find(x=>x.title.toLowerCase()===q.toLowerCase());if(!t&&make&&q){t={id:'A-'+uid(),title:q,color:'#8a8f8b'};S.meta.tags.push(t);saveMeta()}return t};
+const clSum=t=>({id:t.id,title:t.title,project:t.projectId?clProjPath(proj(t.projectId)||{title:'?'}):'Входящие',start:t.start,time:t.time,duration:t.duration,deadline:t.deadline,tags:(t.tags||[]).map(id=>S.meta.tags.find(x=>x.id===id)?.title).filter(Boolean),priority:['высокий','средний','низкий'][t.priority??1],state:t.state,repeat:t.repeat,someday:!!t.deferred,note:(t.note||'').slice(0,300),subtask_of:t.parentId||undefined});
+const CL_TOOLS=[
+ {name:'search_tasks',description:'Найти задачи пользователя. Все поля необязательны. Возвращает до limit задач.',input_schema:{type:'object',properties:{query:{type:'string',description:'текст в названии или заметке'},project:{type:'string'},tag:{type:'string'},date_from:{type:'string',description:'YYYY-MM-DD'},date_to:{type:'string',description:'YYYY-MM-DD'},no_date:{type:'boolean'},inbox_only:{type:'boolean'},include_done:{type:'boolean'},limit:{type:'integer'}}}},
+ {name:'create_task',description:'Создать задачу.',input_schema:{type:'object',properties:{title:{type:'string'},project:{type:'string',description:'название проекта; пусто = Входящие'},start:{type:'string',description:'дата YYYY-MM-DD'},time:{type:'string',description:'HH:MM'},duration:{type:'integer',description:'минуты'},deadline:{type:'string'},note:{type:'string'},tags:{type:'array',items:{type:'string'}},priority:{type:'string',enum:['высокий','средний','низкий']},repeat:{type:'string',enum:['daily','weekdays','weekly','monthly','yearly']},someday:{type:'boolean'},parent_id:{type:'string',description:'id задачи-родителя для подзадачи'}},required:['title']}},
+ {name:'update_task',description:'Изменить задачу по id. Передавай только меняемые поля. Пустая строка очищает поле.',input_schema:{type:'object',properties:{id:{type:'string'},title:{type:'string'},project:{type:'string'},start:{type:'string'},time:{type:'string'},duration:{type:'integer'},deadline:{type:'string'},note:{type:'string'},tags:{type:'array',items:{type:'string'}},priority:{type:'string',enum:['высокий','средний','низкий']},repeat:{type:'string'},someday:{type:'boolean'}},required:['id']}},
+ {name:'complete_task',description:'Отметить задачу выполненной (у повторяющейся — текущее вхождение).',input_schema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
+ {name:'delete_task',description:'Переместить задачу в корзину. Только если пользователь явно попросил удалить.',input_schema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
+ {name:'add_checklist',description:'Добавить пункты чек-листа в задачу.',input_schema:{type:'object',properties:{id:{type:'string'},items:{type:'array',items:{type:'string'}}},required:['id','items']}}
+];
+const clPri=v=>v==null?undefined:({'высокий':0,'средний':1,'низкий':2})[v];
+function clApply(t,a){if(a.title!=null)t.title=a.title;if(a.project!=null){const p=a.project?clFindProj(a.project):null;if(a.project&&!p)throw new Error('Проект не найден: '+a.project);t.projectId=p?p.id:null;t.groupId=null}
+  for(const k of ['start','time','deadline','note','repeat'])if(a[k]!=null)t[k]=a[k]||null;if(a.note!=null)t.note=a.note||'';if(a.duration!=null)t.duration=a.duration||null;
+  if(a.tags)t.tags=a.tags.map(n=>clTag(n,true)?.id).filter(Boolean);if(a.priority)t.priority=clPri(a.priority);if(a.someday!=null){t.deferred=!!a.someday;if(a.someday){t.start=null;t.time=null}}if(a.start)t.deferred=false}
+function clRun(name,a){const T=id=>{const t=S.tasks.get(id);if(!t||t.deletedAt)throw new Error('Задача не найдена: '+id);return t};
+  if(name==='search_tasks'){const q=(a.query||'').toLowerCase();const p=a.project?clFindProj(a.project):null;const tg=a.tag?clTag(a.tag):null;
+    let r=allTasks().filter(t=>(a.include_done||open(t))&&(!q||(t.title+' '+(t.note||'')).toLowerCase().includes(q))&&(!a.project||(p&&t.projectId===p.id))&&(!a.tag||(tg&&(t.tags||[]).includes(tg.id)))&&(!a.inbox_only||!t.projectId)&&(!a.no_date||(!t.start&&!t.deadline))&&(!a.date_from||(t.start||t.deadline||'')>=a.date_from)&&(!a.date_to||((t.start||t.deadline)&&(t.start||t.deadline)<=a.date_to)));
+    const n=r.length;r=r.slice(0,Math.min(a.limit||60,150));return{total:n,tasks:r.map(clSum)}}
+  if(name==='create_task'){const t=normTask({id:uid(),columnId:S.meta.columns?.[0]?.id||null});clApply(t,a);if(a.parent_id){const par=T(a.parent_id);t.parentId=par.id;if(!a.project)t.projectId=par.projectId}saveTask(t);return{ok:true,task:clSum(t)}}
+  if(name==='update_task'){const t=T(a.id);clApply(t,a);saveTask(t);return{ok:true,task:clSum(t)}}
+  if(name==='complete_task'){const t=T(a.id);if(open(t))toggleTask(t);return{ok:true}}
+  if(name==='delete_task'){const t=T(a.id);t.deletedAt=Date.now();saveTask(t);return{ok:true}}
+  if(name==='add_checklist'){const t=T(a.id);t.checklist=t.checklist||[];a.items.forEach(x=>t.checklist.push({id:uid(),text:x,state:0}));saveTask(t);return{ok:true}}
+  throw new Error('Нет такого действия')}
+function clSystem(){const d=new Date();const wd=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'][d.getDay()];
+  const ps=S.meta.projects.filter(p=>!p.archived).map(p=>'- '+clProjPath(p)).join('\n');const tg=S.meta.tags.map(t=>'#'+t.title).join(', ');
+  return `Ты Claude внутри планировщика Gradinarian (клон Singularity). Пользователь — Коля, пастор церкви в Вулканештах (Молдова). Отвечай по-русски, коротко и по делу.
+Сегодня ${today()}, ${wd}, время ${pad(d.getHours())}:${pad(d.getMinutes())}.
+Ты можешь искать, создавать, менять, завершать задачи инструментами. Перед изменением существующей задачи найди её через search_tasks. Удаляй только по явной просьбе. Даты пиши в формате YYYY-MM-DD, время HH:MM.
+Если задача — служение, где Коля сам проповедует или ведёт, добавь в начало названия эмодзи 🎤.
+После действий кратко скажи, что сделано.
+Проекты:
+${ps||'(нет)'}
+Теги: ${tg||'(нет)'}`}
+async function clCall(){const key=S.meta.settings.claudeKey;const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'x-api-key':key,'anthropic-version':'2023-06-01','content-type':'application/json','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:clModel(),max_tokens:2048,system:clSystem(),tools:CL_TOOLS,messages:CL.msgs})});
+  const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j?.error?.message||('Ошибка '+res.status));return j}
+const CL_DONE={create_task:'Создана',update_task:'Изменена',complete_task:'Выполнена',delete_task:'В корзине',add_checklist:'Чек-лист'};
+async function clSend(text){if(CL.busy||!text.trim())return;CL.busy=true;CL.msgs.push({role:'user',content:text});CL.view.push({r:'u',t:text});clRender();
+  try{for(let i=0;i<10;i++){const j=await clCall();CL.msgs.push({role:'assistant',content:j.content});
+      const txt=j.content.filter(b=>b.type==='text').map(b=>b.text).join('\n').trim();if(txt)CL.view.push({r:'a',t:txt});
+      const uses=j.content.filter(b=>b.type==='tool_use');if(!uses.length||j.stop_reason!=='tool_use')break;
+      const results=uses.map(u=>{try{const out=clRun(u.name,u.input||{});if(CL_DONE[u.name]){const tt=out.task?.title||S.tasks.get(u.input.id)?.title||'';CL.view.push({r:'t',t:`${CL_DONE[u.name]}: ${tt}`})}return{type:'tool_result',tool_use_id:u.id,content:JSON.stringify(out)}}catch(e){return{type:'tool_result',tool_use_id:u.id,content:'Ошибка: '+e.message,is_error:true}}});
+      CL.msgs.push({role:'user',content:results});clRender();render()}}
+  catch(e){CL.view.push({r:'e',t:e.message});CL.msgs.pop()}
+  CL.busy=false;clSave();clRender();render()}
+const clMd=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+function clRender(){let p=$('#claudep');if(!CL.open){p?.remove();document.body.classList.remove('clopen');return}document.body.classList.add('clopen');
+  if(!p){p=document.createElement('aside');p.id='claudep';document.body.appendChild(p)}
+  const key=S.meta.settings.claudeKey;const M=[['claude-sonnet-5-5','Sonnet'],['claude-opus-5-5','Opus'],['claude-haiku-5-5','Haiku']];
+  p.innerHTML=`<div class="clh">${ic('claude')}<b>Claude</b><select data-clmodel>${M.map(([v,l])=>`<option value="${v}" ${clModel()===v?'selected':''}>${l}</option>`).join('')}</select><span class="grow"></span><button class="ic" data-cl="clear" title="Новый разговор" aria-label="Новый разговор">${ic('trash')}</button><button class="ic" data-cl="key" title="Ключ API" aria-label="Ключ API">${ic('gear')}</button><button class="ic" data-cl="close" aria-label="Закрыть">${ic('x')}</button></div>
+  ${!key||CL.keyEdit?`<div class="clkey"><p>Чтобы Claude работал внутри Gradinarian, нужен ключ Anthropic API. Создай его на <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> и вставь сюда. Ключ хранится в твоём аккаунте Gradinarian.</p><input type="password" id="clkeyin" placeholder="sk-ant-..." autocomplete="off"><button class="btn" data-cl="savekey">Сохранить</button>${key?`<button class="btn ghost" data-cl="delkey">Удалить ключ</button>`:''}</div>`:''}
+  <div class="clmsgs" id="clmsgs">${CL.view.length?'':`<div class="clempty">Напиши, что сделать: «добавь на пятницу в 18:00 малую группу», «что у меня просрочено?», «перенеси все задачи по учёбе на следующую неделю».</div>`}${CL.view.map(m=>`<div class="clm ${m.r}">${m.r==='t'?ic('check'):''}${m.r==='a'?clMd(m.t):esc(m.t)}</div>`).join('')}${CL.busy?'<div class="clm a busy"><i></i><i></i><i></i></div>':''}</div>
+  <form class="clin" data-clform><textarea id="clq" rows="1" placeholder="Спроси Claude…" ${!key?'disabled':''}></textarea><button class="ic" type="button" data-cl="mic" aria-label="Надиктовать">${ic('wave')}</button><button class="btn" type="submit" ${CL.busy||!key?'disabled':''}>${ic('send')||'↑'}</button></form>`;
+  const m=$('#clmsgs');m.scrollTop=m.scrollHeight;if(!CL.busy&&key)setTimeout(()=>$('#clq')?.focus(),0)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-cl],[data-x=claude]');if(!b)return;e.preventDefault();e.stopPropagation();const k=b.dataset.cl||'toggle';
+  if(k==='toggle'){CL.open=!CL.open;clRender();return}if(k==='close'){CL.open=false;clRender();return}
+  if(k==='clear'){CL.msgs=[];CL.view=[];clSave();clRender();return}
+  if(k==='key'){CL.keyEdit=!CL.keyEdit;clRender();return}
+  if(k==='savekey'){const v=$('#clkeyin').value.trim();if(!v)return;S.meta.settings.claudeKey=v;CL.keyEdit=false;saveMeta();clRender();toast('Ключ сохранён');return}
+  if(k==='delkey'){delete S.meta.settings.claudeKey;CL.keyEdit=false;saveMeta();clRender();return}
+  if(k==='mic'){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('Браузер не поддерживает диктовку');return}const rec=new SR();rec.lang='ru-RU';b.classList.add('on');rec.onresult=ev=>{const q=$('#clq');q.value=(q.value+' '+ev.results[0][0].transcript).trim()};rec.onend=()=>b.classList.remove('on');rec.start();return}},true);
+document.addEventListener('submit',e=>{if(!e.target.matches('[data-clform]'))return;e.preventDefault();const q=$('#clq');const v=q.value;q.value='';clSend(v)},true);
+document.addEventListener('keydown',e=>{if(e.target.id==='clq'&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.target.form.requestSubmit()}});
+document.addEventListener('change',e=>{if(e.target.matches('[data-clmodel]')){S.meta.settings.claudeModel=e.target.value;saveMeta()}});
+{const _rcl=render;render=function(){_rcl();if(!S.meta)return;const tb=document.querySelector('.top .tbar');if(tb&&!tb.querySelector('[data-x=claude]')){const d=tb.querySelector('[data-x=dictate]');const bt=document.createElement('button');bt.dataset.x='claude';bt.className='clbtn';bt.title='Claude';bt.setAttribute('aria-label','Claude');bt.innerHTML=ic('claude');d?d.after(bt):tb.prepend(bt)}
+  const tab=$('#tabbar');if(tab&&!tab.querySelector('[data-x=claude]')){const f=tab.querySelector('.fab');const bt=document.createElement('button');bt.dataset.x='claude';bt.innerHTML=ic('claude')+'<span>Claude</span>';f?tab.insertBefore(bt,f):tab.appendChild(bt)}
+  document.querySelectorAll('[data-x=claude]').forEach(x=>x.classList.toggle('on',CL.open))}}
