@@ -1093,6 +1093,34 @@ body:not(.mcopen) .mwtog svg{transform:none}
 .mwev.is-done{opacity:.45}
 .mwnow{position:absolute;left:0;right:0;height:2px;background:#e5484d;z-index:2}
 .mwnow::before{content:'';position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:#e5484d}
+
+/* === Desktop like Singularity web (07.12) === */
+body.sgd #side>.nav:not(.pnav)>button{min-height:32px;height:32px;padding:0 10px;font-size:14px;font-weight:500;gap:14px}
+body.sgd #side .pnav button{min-height:32px;height:32px}
+body.sgd #side>.nav:not(.pnav)>button .n{font-size:12px;font-weight:500;color:var(--muted)}
+body.sgd #side>.nav:not(.pnav)>button .n.warn{color:var(--muted)}
+body.sgd #side .sect.psect{min-height:32px;font-size:12px;font-weight:500}
+body.sgd #side .icrow .icl{display:none}
+body.sgd #side .side-foot{padding:6px 8px 10px}
+body.sgd #side .icrow{display:flex!important;flex-direction:row;flex-wrap:nowrap;justify-content:space-between;border-top:0;padding:0 6px}
+body.sgd #side .icrow button{flex:0 0 32px;width:32px;height:32px;padding:0;justify-content:center;border-radius:6px}
+body.sgd #side .icrow svg{width:17px;height:17px}
+body.sgd .top{flex-wrap:wrap;min-height:0;padding-block:0;border-bottom:0;row-gap:0}
+body.sgd .top>#sync{display:none!important}
+body.sgd .top>.grow{order:1;flex:1 1 0;height:40px}
+body.sgd .top>.tbar{order:1;height:40px;display:flex;align-items:center}
+body.sgd .top>div:has(>#vtitle){order:2;flex:1 1 calc(100% - 60px);display:flex;align-items:center;gap:10px;height:48px;padding-left:12px}
+body.sgd .top>#sortBtn{order:3;height:48px}
+body.sgd #vtitle{font-size:20px;line-height:28px;font-weight:600}
+body.sgd #vsub{display:none}
+body.sgd #content>.wrap{padding-top:0}
+body.sgd .sgsech b{font-size:18px;font-weight:600;line-height:25px}
+body.sgd .sgrow{min-height:56px;padding-top:8px!important;padding-bottom:8px!important}
+body.sgd .sgrow .ttl{font-size:14px;font-weight:500;line-height:24px}
+body.sgd .task.is-sel:has(+ li.inline-host){display:none}
+body.sgd li.inline-host #detail .dtitle{font-size:14px!important;font-weight:500!important;line-height:24px!important;min-height:24px}
+body.sgd #content{padding-top:0}
+body.sgd #content>.wrap>.sgsech:first-child{padding-top:4px}
 </style>
 </head>
 <body>
@@ -1134,7 +1162,7 @@ body:not(.mcopen) .mwtog svg{transform:none}
 <div id="toast" hidden></div>
 <div id="modal" hidden></div>
 
-<script type="module" src="app.js?v=20261207a"></script>
+<script type="module" src="app.js?v=20261207b"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>
