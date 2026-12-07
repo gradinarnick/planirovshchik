@@ -1121,6 +1121,36 @@ body.sgd .task.is-sel:has(+ li.inline-host){display:none}
 body.sgd li.inline-host #detail .dtitle{font-size:14px!important;font-weight:500!important;line-height:24px!important;min-height:24px}
 body.sgd #content{padding-top:0}
 body.sgd #content>.wrap>.sgsech:first-child{padding-top:4px}
+
+/* === Desktop Singularity: Inbox / Plans (07.12) === */
+body.sgd .sgrow .tbody{min-width:0}
+body.sgd .sgrow .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.sgd .sgrow.sgone{min-height:38px;padding-top:7px!important;padding-bottom:7px!important;align-items:center}
+body.sgd .sgrow.sgone .sgchk{margin-top:0}
+body.sgd .vtic{display:inline-flex;width:20px;height:20px;color:var(--fg);margin-right:2px}
+body.sgd .vtic svg{width:18px;height:18px}
+body.sgd .sgplanhead{display:none}
+body.sgd .sgweek{display:flex;align-items:center;gap:0;padding:0 0 6px;border-bottom:1px solid var(--line);margin:0 0 10px}
+body.sgd .sgweek .sgvt{flex:0 0 30px;height:26px;display:grid;place-items:center;border-radius:4px;color:var(--muted)}
+body.sgd .sgweek .sgvt.on{background:var(--accent-soft);color:var(--accent)}
+body.sgd .sgweek .sgvt svg{width:16px;height:16px}
+body.sgd .sgweek button[data-sg=day]{flex:1;display:flex;align-items:baseline;justify-content:center;gap:3px;padding:4px 0;color:var(--muted);position:relative;border-radius:4px;font:inherit}
+body.sgd .sgweek button[data-sg=day] small{font-size:11px}
+body.sgd .sgweek button[data-sg=day] small::after{content:'.'}
+body.sgd .sgweek button[data-sg=day] b{font-size:13px;font-weight:500;color:var(--fg)}
+body.sgd .sgweek button[data-sg=day] i{position:static;display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--muted);margin-left:3px;align-self:center}
+body.sgd .sgweek button[data-sg=day].on{background:transparent;color:var(--accent)}
+body.sgd .sgweek button[data-sg=day].on b{color:var(--accent)}
+body.sgd .sgweek .sgarr{flex:0 0 26px;height:26px;display:grid;place-items:center;color:var(--muted);border-radius:4px}
+body.sgd .sgweek .sgarr svg{width:15px;height:15px}
+body.sgd .sgweek button:hover{background:var(--line)}
+body.sgd .sgdh{background:transparent;border-radius:6px;padding:6px 10px;margin:18px 0 4px;gap:0;font-size:18px}
+body.sgd .sgdh b{font-size:18px;font-weight:600;margin-right:6px}
+body.sgd .sgdh span{flex:1;font-size:18px;font-weight:400;color:var(--muted);text-align:left}
+body.sgd .sgdh span em{font-style:normal;font-weight:600;color:var(--fg);margin:0}
+body.sgd .sgdh>i,body.sgd .sgdh>svg{display:none}
+body.sgd .sgday.td .sgdh,body.sgd .sgday:first-child .sgdh.today{background:var(--accent-soft)}
+body.sgd .sgdh.today{background:var(--accent-soft)}
 </style>
 </head>
 <body>
@@ -1162,7 +1192,7 @@ body.sgd #content>.wrap>.sgsech:first-child{padding-top:4px}
 <div id="toast" hidden></div>
 <div id="modal" hidden></div>
 
-<script type="module" src="app.js?v=20261207b"></script>
+<script type="module" src="app.js?v=20261207c"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>

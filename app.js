@@ -1670,3 +1670,20 @@ addEventListener('resize',()=>{if(document.body.classList.contains('mcalon')){ca
 document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='mwbody')MCAL.st=e.target.scrollTop},true);
 
 {const _r2p=render;render=function(){const st=S.meta&&S.meta.settings;if(st&&!st.mig2p){st.mig2p=1;st.threePane=false;setTimeout(()=>{try{saveMeta()}catch(e){}},500)}_r2p()}}
+
+// ===== Desktop: Singularity-style Inbox / Plans / view icons =====
+const SGWDF=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+{const _rdi=render;render=function(){_rdi();if(!S.meta||isM())return;
+  // view icon before the title
+  const vt=$('#vtitle');const icn={inbox:'inbox',today:'star',upcoming:'cal'}[view.type];
+  const host=vt&&vt.parentElement;if(host){host.querySelector('.vtic')?.remove();if(icn){const sp=document.createElement('span');sp.className='vtic';sp.innerHTML=ic(icn);host.insertBefore(sp,vt)}}
+  // one-line rows: no meta, or only "Без проекта" in Inbox
+  document.querySelectorAll('#content .sgrow').forEach(r=>{const m=r.querySelector('.sgmeta');if(m&&view.type==='inbox'&&m.textContent.trim()==='Без проекта')m.remove();r.classList.toggle('sgone',!r.querySelector('.sgmeta'))});
+  if(view.type!=='upcoming')return;
+  const t0=today(),t1=addDays(t0,1);
+  document.querySelectorAll('#content .sgdh').forEach(h=>{const d=h.dataset.d;if(!d)return;const wd=new Date(d+'T00:00').getDay();const sp=h.querySelector('span');const rel=d===t0?'Сегодня':d===t1?'Завтра':'';
+    if(sp)sp.innerHTML=SGWDF[wd]+(rel?`, <em>${rel}</em>`:'');h.classList.toggle('today',d===t0)});
+  const wk=$('#sgweek');if(wk&&!wk.querySelector('.sgvt')){wk.insertAdjacentHTML('afterbegin',`<button class="sgvt on" title="Список">${ic('list')}</button><button class="sgvt" data-sg="day" data-d="${t0}" title="Сегодня">${ic('star')}</button>`);
+    wk.insertAdjacentHTML('beforeend',`<button class="sgarr" data-sgwk="-1" aria-label="Назад">${ic('left')}</button><button class="sgarr" data-sgwk="1" aria-label="Вперёд">${ic('right')}</button>`)}
+}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sgwk]');if(!b)return;e.preventDefault();e.stopPropagation();sgWeek+=+b.dataset.sgwk;render()},true);
