@@ -1218,6 +1218,40 @@ body.sgm .sortedseg button{padding:5px 9px}
 #tabbar [data-x=claude] svg{color:#d97757}
 body.sgd.clopen #app{margin-right:400px}
 body.sgm #claudep{width:100vw;border-left:0;padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0)}
+
+/* Быстрое добавление (телефон), как в Singularity */
+#sqa{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.38);display:flex;align-items:flex-end;animation:sqfade .18s ease}
+#sqa[hidden]{display:none}
+@keyframes sqfade{from{opacity:0}to{opacity:1}}
+#sqa .sqa{width:100%;background:var(--surface);border-radius:16px 16px 0 0;padding:14px 14px calc(10px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 30px rgba(0,0,0,.3);animation:sheetIn .22s cubic-bezier(.2,.8,.2,1)}
+#sqa .sqa1{display:flex;align-items:flex-start;gap:8px}
+#sqa .sqa1 textarea{flex:1;resize:none;border:0;background:transparent;color:var(--fg);font:inherit;font-size:18px;line-height:1.35;padding:4px 2px;outline:none;min-height:30px}
+#sqa .sqa1 textarea::placeholder{color:var(--muted)}
+#sqa .sqa1 .ic svg{width:20px;height:20px}
+#sqa .sqa2{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 2px}
+#sqa .sqc{display:inline-flex;align-items:center;border-radius:6px;background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--muted);font-size:15px}
+#sqa .sqc button{font:inherit;color:inherit;padding:5px 10px;background:none;border:0}
+#sqa .sqc.on{color:var(--fg)}
+#sqa .sqc .x{padding:5px 8px 5px 0}
+#sqa .sqc .x svg{width:13px;height:13px}
+#sqa .sqc.pr0{color:#e5484d}
+#sqa .sqa3{display:flex;align-items:center;gap:6px;margin-top:12px}
+#sqa .sqa3 .ic{width:38px;height:38px;display:grid;place-items:center;color:var(--muted)}
+#sqa .sqa3 .ic svg{width:22px;height:22px}
+#sqa .sqa3 .ic.acc{color:var(--accent)}
+#sqa .sqp{display:flex;align-items:center;gap:8px;font:inherit;font-size:16px;color:var(--muted);background:none;border:0;padding:6px 4px;max-width:46vw}
+#sqa .sqp span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sqa .sqp svg{width:22px;height:22px;color:var(--accent);flex:none}
+#sqa .sqsend{width:42px;height:42px;display:grid;place-items:center;border:0;background:none;color:var(--accent)}
+#sqa .sqsend svg{width:26px;height:26px}
+#sqa .sqsend:disabled{color:var(--muted);opacity:.5}
+#sqa #sqaTime{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;bottom:0;left:0}
+body.sqaon .sgpop{z-index:90}
+/* карточка задачи на телефоне — на весь экран, как в Singularity */
+body.sgm #detail.sgdet{inset:0!important;height:auto!important;max-height:none!important;border-radius:0!important;padding-top:env(safe-area-inset-top,0px)!important;animation:none}
+body.sgm #detail.sgdet{justify-content:flex-start!important}
+body.sgm #detail.sgdet::before{display:none!important}
+body.sgm #detail.sgdet .dbody{flex:1 0 auto}
 </style>
 </head>
 <body>
@@ -1259,7 +1293,7 @@ body.sgm #claudep{width:100vw;border-left:0;padding-top:env(safe-area-inset-top,
 <div id="toast" hidden></div>
 <div id="modal" hidden></div>
 
-<script type="module" src="app.js?v=20261207h"></script>
+<script type="module" src="app.js?v=20261208a"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>

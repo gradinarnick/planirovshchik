@@ -1828,3 +1828,62 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-sf],[data-
   else if(b.hasAttribute('data-sfreset')){st.sortedF={date:[],prio:[],proj:[],tag:[]}}
   else{const F=sortedF();const g=b.dataset.sf,v=b.dataset.sv;const i=F[g].indexOf(v);i<0?F[g].push(v):F[g].splice(i,1)}
   const sc=$('#content').scrollTop;saveMeta();render();$('#content').scrollTop=sc});
+
+// ===== Экспорт в Google Календарь и Apple Календарь (ICS-подписка, только в одну сторону) =====
+function sgIcs(){const [m,box]=gSheet('Календарь Google и Apple');
+ const draw=(url)=>{const wc=url?url.replace(/^https:/,'webcal:'):'';box.innerHTML=`<p>Задачи с датой из Gradinarian будут видны в твоём Google Календаре и Apple Календаре. Синхронизация идёт только в одну сторону: изменения делаешь в Gradinarian, календари их показывают.</p>${url?`<label class="glbl">Ссылка на календарь (секретная — не публикуй)</label><div class="gurl"><input readonly value="${esc(url)}"><button class="ic" data-a="copy" title="Копировать">${ic('copy')}</button></div>
+  <div class="gbtns"><a class="btn" href="https://calendar.google.com/calendar/render?cid=${encodeURIComponent(wc)}" target="_blank" rel="noopener">${ic('calgrid')}Добавить в Google Календарь</a><a class="btn" href="${esc(wc)}">${ic('calgrid')}Добавить в Apple Календарь</a></div>
+  <ul class="ghelp"><li><b>Google:</b> откроется Google Календарь с окном «Добавить календарь» — нажми «Добавить». Если окно не появилось: Google Календарь на компьютере → «Другие календари» → «+» → «Добавить по URL» → вставь ссылку. Google обновляет такие календари сам, обычно раз в несколько часов.</li>
+  <li><b>Apple (iPhone, Mac):</b> кнопка откроет «Календарь» с подпиской. Вручную: Настройки → Календарь → Учётные записи → Добавить → Другое → «Подписной календарь» → вставь ссылку. В настройках подписки поставь обновление «Каждые 5 минут» или «Каждый час».</li>
+  <li>Повторяющиеся задачи переносятся с повтором, задачи без времени — на весь день, многодневные — полосой.</li></ul>
+  <div class="gbtns"><button class="btn ghost" data-a="new">Новая ссылка</button><button class="btn ghost" data-a="off">Отключить</button></div>`:`<div class="gbtns"><button class="btn" data-a="on">${ic('calgrid')}Включить</button></div>`}`};
+ gApi('status').then(s=>draw(s.ics)).catch(e=>box.innerHTML=`<p>⚠️ ${esc(e.message)}</p>`);
+ m.onclick=async e=>{if(e.target===m||e.target.closest('[data-w]'))return gClose();const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='copy'){const v=box.querySelector('.gurl input').value;try{await navigator.clipboard.writeText(v)}catch{box.querySelector('.gurl input').select();document.execCommand('copy')}return toast('Скопировано')}
+  b.disabled=true;try{if(a==='on'){const d=await gApi('ics');draw(d.ics);toast('Календарь включён')}else if(a==='new'){const d=await gApi('ics',{reset:true});draw(d.ics);toast('Старая ссылка больше не работает')}else if(a==='off'){await gApi('ics-off');draw(null);toast('Календарь отключён')}}catch(err){toast(err.message)}finally{b.disabled=false}}}
+{const _gf=gFix;const addIcs=P=>{const it={t:'nav',i:'calgrid',l:'Календарь Google и Apple',noch:1,run:sgIcs};for(const pg of Object.keys(P)){(P[pg]?.items||[]).forEach(x=>{if(x&&x.l==='Подключение календарей'){x.run=sgIcs;delete x.to;x.noch=1}})}for(const pg of ['set','mcp']){const L=P[pg]?.items;if(!L||L.some(x=>x&&x.l===it.l))continue;const k=L.findIndex(x=>x&&x.l==='Telegram-бот');L.splice(k>=0?k+1:L.length,0,{...it})}return P};
+ const _sp2=sgPages;sgPages=function(){return addIcs(_sp2())};const _spd2=sgPagesD;sgPagesD=function(){return addIcs(_spd2())}}
+
+// ===== Мобильное быстрое добавление как в Singularity (нижняя панель) =====
+ICONS.expand='<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>';
+ICONS.qproj='<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>';
+const SQA={};
+function sqaDateL(d){if(!d)return'';const t0=today();if(d===t0)return'Сегодня';if(d===addDays(t0,1))return'Завтра';if(d===addDays(t0,-1))return'Вчера';try{return sgDate(d)}catch(e){return d}}
+function sqaOpen(o={}){const t0=today();const v=view.type;
+  Object.assign(SQA,{title:'',start:o.start!==undefined?o.start:(v==='today'?t0:v==='upcoming'?(typeof planJump==='string'&&planJump)||t0:null),time:o.time||null,projectId:o.projectId!==undefined?o.projectId:(v==='project'?view.id:null),groupId:o.groupId||null,columnId:o.columnId||S.meta.columns[0]?.id||null,tags:v==='tag'?[view.id]:[],priority:1,pinned:false});
+  let ov=$('#sqa');if(!ov){ov=document.createElement('div');ov.id='sqa';document.body.appendChild(ov)}ov.hidden=false;document.body.classList.add('sqaon');sqaDraw();setTimeout(()=>$('#sqaIn')?.focus(),30)}
+function sqaClose(){const ov=$('#sqa');if(ov){ov.hidden=true;ov.innerHTML=''}document.body.classList.remove('sqaon');document.querySelector('.sgpop')?.remove()}
+function sqaDraw(){const ov=$('#sqa');if(!ov)return;const p=SQA.projectId?proj(SQA.projectId):null;const keep=$('#sqaIn')?.value;if(keep!=null)SQA.title=keep;
+  const chips=[];if(SQA.start){chips.push(`<span class="sqc on"><button data-q="date">${esc(sqaDateL(SQA.start))}</button><button class="x" data-q="nodate" aria-label="Убрать дату">${ic('x')}</button></span>`);
+    chips.push(SQA.time?`<span class="sqc on"><button data-q="time">${SQA.time}</button><button class="x" data-q="notime" aria-label="Убрать время">${ic('x')}</button></span>`:`<span class="sqc"><button data-q="time">Время</button></span>`)}
+  SQA.tags.forEach(id=>{const tg=S.meta.tags.find(x=>x.id===id);if(tg)chips.push(`<span class="sqc on"><button data-q="tag">#${esc(tg.title)}</button><button class="x" data-q="untag" data-id="${id}" aria-label="Убрать тег">${ic('x')}</button></span>`)});
+  if(SQA.priority!==1)chips.push(`<span class="sqc on pr${SQA.priority}"><button data-q="prio">${SQA.priority===0?'Высокий':'Низкий'} приоритет</button><button class="x" data-q="noprio" aria-label="Обычный приоритет">${ic('x')}</button></span>`);
+  ov.innerHTML=`<div class="sqa" role="dialog" aria-label="Новая задача">
+   <div class="sqa1"><textarea id="sqaIn" rows="1" placeholder="Новая задача" enterkeyhint="send">${esc(SQA.title||'')}</textarea><button class="ic" data-q="full" aria-label="Открыть задачу">${ic('expand')}</button></div>
+   ${chips.length?`<div class="sqa2">${chips.join('')}</div>`:''}
+   <div class="sqa3"><button class="ic acc" data-q="date" aria-label="Дата">${ic('calday')}</button><button class="ic" data-q="tag" aria-label="Теги">${ic('tag')}</button><button class="sqp" data-q="proj">${p?`<i class="sgdot" style="background:${p.color||'#8a8f8b'}"></i>`:ic('qproj')}<span>${p?esc((p.emoji?p.emoji+' ':'')+p.title):'Без проекта'}</span></button><button class="ic" data-q="more" aria-label="Ещё">${ic('more')}</button><span class="grow"></span><button class="sqsend" data-q="send" aria-label="Добавить" ${SQA.title.trim()?'':'disabled'}>${ic('send')}</button></div>
+   <input type="time" id="sqaTime" tabindex="-1" aria-hidden="true"></div>`;
+  const ta=$('#sqaIn');const fit=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,140)+'px'};fit();
+  ta.oninput=()=>{SQA.title=ta.value;fit();ov.querySelector('.sqsend').disabled=!ta.value.trim()};
+  ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sqaSave(false)}};
+  const ti=$('#sqaTime');ti.onchange=()=>{if(ti.value){SQA.time=ti.value;if(!SQA.start)SQA.start=today();sqaDraw()}}}
+function sqaSave(openFull){const title=($('#sqaIn')?.value||'').trim();if(!title&&!openFull)return;const q=parseQuick(title||'');
+  const nt=newTask({pinned:q.pinned||SQA.pinned,title:q.title||title,priority:q.priority!==1?q.priority:SQA.priority,tags:[...new Set([...(SQA.tags||[]),...(q.tags||[])])],time:q.time||SQA.time,remind:q.remind,start:q.start||SQA.start,projectId:q.projectId||SQA.projectId,groupId:SQA.groupId,columnId:SQA.columnId});
+  if(openFull){sqaClose();selId=nt.id;render();renderDetail(true);return}
+  SQA.title='';$('#sqaIn').value='';$('#sqaIn').style.height='auto';$('#sqa .sqsend').disabled=true;toast('Задача добавлена');render()}
+document.addEventListener('click',e=>{
+  const fab=e.target.closest('[data-act=addIn]');if(fab&&isM()&&!$('#sqa:not([hidden])')){e.preventDefault();e.stopPropagation();const d=fab.dataset;sqaOpen({start:d.start||undefined,time:d.time||null,projectId:d.project||undefined,groupId:d.group||null,columnId:d.col||null});return}
+  const ov=e.target.closest('#sqa');if(!ov)return;if(e.target===ov){sqaClose();return}
+  const b=e.target.closest('[data-q]');if(!b)return;e.preventDefault();const q=b.dataset.q;const r=b.getBoundingClientRect();
+  if(q==='send')return sqaSave(false);if(q==='full')return sqaSave(true);
+  if(q==='nodate'){SQA.start=null;SQA.time=null;return sqaDraw()}if(q==='notime'){SQA.time=null;return sqaDraw()}if(q==='noprio'){SQA.priority=1;return sqaDraw()}
+  if(q==='untag'){SQA.tags=SQA.tags.filter(x=>x!==b.dataset.id);return sqaDraw()}
+  if(q==='date'){const keep=$('#sqaIn').value;return sgDateSheet(SQA.start||today(),d=>{SQA.title=keep;SQA.start=d;sqaDraw()})}
+  if(q==='time'){const ti=$('#sqaTime');ti.value=SQA.time||'';try{ti.showPicker()}catch(err){ti.focus();ti.click()}return}
+  if(q==='proj'){const ps=S.meta.projects.filter(p=>!p.archived);const items=[{icon:'inbox',label:'Без проекта',run:()=>{SQA.projectId=null;sqaDraw()}},...ps.map(p=>({icon:'folder',label:clProjPath(p),run:()=>{SQA.projectId=p.id;SQA.groupId=null;sqaDraw()}}))];return sgPop(items,r.left,r.top-Math.min(items.length,9)*42-10)}
+  if(q==='tag'){if(!S.meta.tags.length)return toast('Тегов пока нет');const items=S.meta.tags.map(t=>({icon:SQA.tags.includes(t.id)?'check':'tag',label:'#'+t.title,run:()=>{SQA.tags=SQA.tags.includes(t.id)?SQA.tags.filter(x=>x!==t.id):[...SQA.tags,t.id];sqaDraw()}}));return sgPop(items,r.left,r.top-Math.min(items.length,9)*42-10)}
+  if(q==='prio'||q==='more'){const prio=()=>sgPop([{icon:'flag',label:'Высокий приоритет',run:()=>{SQA.priority=0;sqaDraw()}},{icon:'flag',label:'Средний приоритет',run:()=>{SQA.priority=1;sqaDraw()}},{icon:'flag',label:'Низкий приоритет',run:()=>{SQA.priority=2;sqaDraw()}}],r.left,r.top-150);
+    if(q==='prio')return prio();
+    return sgPop([{icon:'prio',label:'Приоритет',run:()=>setTimeout(prio,0)},{icon:'note',label:'Конвертировать в заметку',run:()=>{const title=($('#sqaIn').value||'').trim()||'Новая заметка';const n=typeof newNote==='function'?newNote({title,projectId:SQA.projectId}):null;sqaClose();if(n){selNoteId=n.id;selId=null;render();renderDetail(true)}else toast('Не получилось создать заметку')}},{icon:'expand',label:'Открыть задачу',run:()=>sqaSave(true)}],r.left,r.top-140)}
+},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sqa:not([hidden])'))sqaClose()});
