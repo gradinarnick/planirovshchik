@@ -1043,6 +1043,56 @@ body.sgm #sgpage .sgtht span{width:100%;max-width:62px;aspect-ratio:1;height:aut
 body.sgm #sgpage .sgthacc{justify-content:space-between}
 body.sgm #sgpage .sgthacc button{width:32px;height:32px}
 body.sgm #sgpage .sgthzoom{width:100%}
+
+/* === Мобильный календарь как в Singularity === */
+body.mcalon #content .toolbar .btn,body.mcalon #content .toolbar #calJump{display:none}
+.mcal{display:flex;flex-direction:column;margin:0 -12px;user-select:none}
+.mcwd{display:grid;grid-template-columns:repeat(7,1fr);padding:4px 0 6px}
+.mcwd span{text-align:center;font-size:12px;letter-spacing:.3px;color:var(--muted)}
+.mcwd span.now{color:var(--accent)}
+.mcweeks{flex:1;display:flex;flex-direction:column}
+.mcwk{position:relative;border-top:1px solid var(--line);overflow:hidden}
+.mcd{position:absolute;top:0;bottom:0;background:none;border:0;border-left:1px solid var(--line);padding:3px 0 0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;color:var(--fg);font:inherit;cursor:pointer}
+.mcd:first-child{border-left:0}
+.mcd .n{display:block;text-align:center;font-size:13px;line-height:20px;white-space:nowrap}
+.mcd .n b{display:inline-block;min-width:22px;height:22px;line-height:22px;margin-top:-1px;border-radius:11px;background:var(--accent);color:#fff;font-weight:600;padding:0 3px}
+.mcd.out .n{color:var(--muted);opacity:.7}
+.mcit{position:absolute;inset:0;pointer-events:none}
+.mcb,.mcmore{position:absolute;height:17px;pointer-events:auto}
+.mcb{display:flex;align-items:center;gap:2px;padding:0 4px;border-radius:4px;font-size:11px;line-height:17px;overflow:hidden;white-space:nowrap;color:var(--fg);background:color-mix(in srgb,var(--pc,var(--accent)) 38%,var(--surface));cursor:pointer}
+.mcb span{overflow:hidden;text-overflow:clip;white-space:nowrap}
+.mcb svg{width:10px;height:10px;flex:none}
+.mcb .rp{display:inline-flex;opacity:.8}
+.mcb.cl{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-2px}
+.mcb.cr{border-top-right-radius:0;border-bottom-right-radius:0}
+.mcb.is-done{opacity:.45}
+.mcmore{background:none;border:0;color:var(--accent);font-size:12px;text-align:left;padding:0 4px;cursor:pointer}
+.mwk{margin:0 -12px}
+.mwhead{display:grid;grid-template-columns:40px repeat(7,1fr);padding:2px 0 4px}
+.mwhead button{background:none;border:0;color:var(--fg);display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 0;cursor:pointer;font:inherit}
+.mwhead small{font-size:11px;color:var(--muted);letter-spacing:.3px}
+.mwhead b{font-size:17px;font-weight:500;min-width:30px;height:30px;line-height:30px;border-radius:15px;text-align:center}
+.mwhead .today small{color:var(--accent)}
+.mwhead .today b{background:var(--accent);color:#fff}
+.mwall{position:relative;padding-left:40px;border-bottom:1px solid var(--line)}
+.mwtog{position:absolute;left:6px;bottom:2px;width:28px;height:24px;background:none;border:0;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.mwtog svg{width:16px;height:16px}
+body:not(.mcopen) .mwtog svg{transform:none}
+.mwstrip{position:relative}
+.mwcell{position:absolute;top:0;bottom:0}
+.mwstrip .mcb{height:19px;line-height:19px;font-size:11.5px}
+.mwbody{overflow-y:auto;position:relative;-webkit-overflow-scrolling:touch}
+.mwgrid{position:relative;display:grid;grid-template-columns:40px repeat(7,1fr)}
+.mwtimes{position:relative}
+.mwtimes span{position:absolute;right:4px;transform:translateY(-50%);font-size:10.5px;color:var(--muted)}
+.mwcol{position:relative;border-left:1px solid var(--line)}
+.mwslot{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.mwcol.today{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.mwev{position:absolute;border-radius:4px;padding:2px 3px;font-size:9.5px;line-height:1.25;overflow:hidden;color:var(--fg);background:color-mix(in srgb,var(--pc,var(--accent)) 40%,var(--surface));cursor:pointer;word-break:normal;overflow-wrap:anywhere;hyphens:auto;z-index:1;border-left:2px solid var(--pc,var(--accent))}
+.mwev svg{width:10px;height:10px;vertical-align:-1px}
+.mwev.is-done{opacity:.45}
+.mwnow{position:absolute;left:0;right:0;height:2px;background:#e5484d;z-index:2}
+.mwnow::before{content:'';position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:#e5484d}
 </style>
 </head>
 <body>
@@ -1084,7 +1134,7 @@ body.sgm #sgpage .sgthzoom{width:100%}
 <div id="toast" hidden></div>
 <div id="modal" hidden></div>
 
-<script type="module" src="app.js?v=20261116q"></script>
+<script type="module" src="app.js?v=20261207a"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>
