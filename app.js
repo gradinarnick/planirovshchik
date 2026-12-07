@@ -254,19 +254,30 @@ function renderContent(){
     if(!over.length&&!td.length)h+=emptyHTML('На сегодня всё чисто','Добавь задачу строкой сверху. Слово «завтра» в тексте сразу поставит дату.');h+=doneToggle();break}
   case 'inbox':{const a=tasks.filter(t=>!t.projectId&&!t.deferred&&(showDone||open(t)||keepDone(t)));setHead('Входящие','Задачи без проекта');h=(a.length?nestHTML(a):emptyHTML('Входящие пусты','Сюда попадает всё, что ещё не разложено по проектам.'))+doneToggle();break}
   case 'unplaced':{const a=tasks.filter(t=>!t.projectId&&(showDone||open(t)||keepDone(t)));setHead('Без проекта','Все задачи вне проектов');h=(a.length?nestHTML(a):emptyHTML('Пусто','Здесь задачи без проекта, с датой и без.'))+doneToggle();break}
-  case 'sorted':{const st=S.meta.settings;const by=st.sortedBy||'proj',sh=st.sortedShow||'nodate',inb=!!st.sortedInbox;
-    const pass=t=>{if(!open(t)||t.parentId)return false;const sorted=!!(t.projectId||(t.tags||[]).length);if(!sorted&&!inb)return false;const dated=!!(t.start||t.deadline);
-      return sh==='all'?true:sh==='nodate'?!dated&&!t.deferred:sh==='dated'?dated:sh==='someday'?!!t.deferred:sh==='over'?isOver(t):sh==='high'?t.priority===0:true};
+  case 'sorted':{const st=S.meta.settings;const by=st.sortedBy||'proj',inb=!!st.sortedInbox;const F=sortedF();
+    const pass=t=>{if(!open(t)||t.parentId)return false;if(!(t.projectId||(t.tags||[]).length)&&!inb)return false;const dated=!!(t.start||t.deadline);
+      if(F.date.length&&!F.date.some(k=>k==='nodate'?!dated&&!t.deferred:k==='dated'?dated:k==='over'?isOver(t):k==='today'?dueDay(t)===t0:k==='week'?(dueDay(t)&&dueDay(t)>=t0&&dueDay(t)<=addDays(t0,7)):k==='someday'?!!t.deferred:k==='repeat'?!!t.repeat:false))return false;
+      if(F.prio.length&&!F.prio.includes(String(t.priority??1)))return false;
+      if(F.proj.length){const ids=new Set();F.proj.forEach(id=>{ids.add(id);const add=pid=>S.meta.projects.filter(p=>p.parentId===pid).forEach(p=>{ids.add(p.id);add(p.id)});add(id)});if(!ids.has(t.projectId||'_none'))return false}
+      if(F.tag.length&&!F.tag.some(id=>id==='_none'?!(t.tags||[]).length:(t.tags||[]).includes(id)))return false;return true};
     const a=tasks.filter(pass);
-    const SHOW=[['nodate','Без даты'],['all','Все'],['dated','С датой'],['over','Просроченные'],['someday','Когда-нибудь'],['high','Высокий приоритет']];
+    const DATE=[['nodate','Без даты'],['dated','С датой'],['today','Сегодня'],['week','7 дней'],['over','Просроченные'],['someday','Когда-нибудь'],['repeat','Повторяющиеся']];
+    const PRIO=[['0','Высокий'],['1','Средний'],['2','Низкий']];
     const BY=[['proj','Проекты'],['tag','Теги'],['prio','Приоритет'],['date','Дата'],['none','Без групп']];
-    setHead('Все задачи',`${SHOW.find(x=>x[0]===sh)[1]} · ${a.length}`);
-    h=`<div class="sortedbar"><div class="sortedrow"><span>Показать</span><div class="sortedseg">${SHOW.map(([k,l])=>`<button class="${sh===k?'on':''}" data-sortedshow="${k}">${l}</button>`).join('')}</div></div>
-      <div class="sortedrow"><span>Группы</span><div class="sortedseg">${BY.map(([k,l])=>`<button class="${by===k?'on':''}" data-sortedby="${k}">${l}</button>`).join('')}</div>
-      <label class="sortedinb"><input type="checkbox" data-sortedinbox ${inb?'checked':''}> Входящие тоже</label></div></div>`;
-    if(!a.length){h+=emptyHTML('Пусто','По выбранному принципу задач нет.');break}
+    const chip=(g,k,l,c)=>`<button class="${F[g].includes(k)?'on':''}" data-sf="${g}" data-sv="${k}">${c?`<i class="sgdot" style="background:${c}"></i>`:''}${esc(l)}</button>`;
+    const nF=F.date.length+F.prio.length+F.proj.length+F.tag.length;
+    setHead('Все задачи',`${plural(a.length,'задача','задачи','задач')}${nF?` · фильтров: ${nF}`:''}`);
+    const ps=activeProj();const open2=st.sortedOpen||{};
+    h=`<div class="sortedbar">
+      <div class="sortedrow"><span>Дата</span><div class="sortedseg">${DATE.map(([k,l])=>chip('date',k,l)).join('')}</div></div>
+      <div class="sortedrow"><span>Приоритет</span><div class="sortedseg">${PRIO.map(([k,l])=>chip('prio',k,l)).join('')}</div></div>
+      <div class="sortedrow"><span>Проекты</span><div class="sortedseg ${open2.proj?'':'clip'}">${ps.map(p=>chip('proj',p.id,(p.emoji?p.emoji+' ':'')+clProjPath(p),p.color)).join('')}${chip('proj','_none','Без проекта')}</div><button class="sortedmore" data-sortedopen="proj">${open2.proj?'Свернуть':'Все'}${F.proj.length?` (${F.proj.length})`:''}</button></div>
+      <div class="sortedrow"><span>Теги</span><div class="sortedseg ${open2.tag?'':'clip'}">${S.meta.tags.map(t=>chip('tag',t.id,'#'+t.title,t.color)).join('')}${chip('tag','_none','Без тегов')}</div><button class="sortedmore" data-sortedopen="tag">${open2.tag?'Свернуть':'Все'}${F.tag.length?` (${F.tag.length})`:''}</button></div>
+      <div class="sortedrow"><span>Группы</span><div class="sortedseg">${BY.map(([k,l])=>`<button class="${by===k?'on':''}" data-sortedby="${k}">${l}</button>`).join('')}</div></div>
+      <div class="sortedrow"><span></span><label class="sortedinb"><input type="checkbox" data-sortedinbox ${inb?'checked':''}> Входящие тоже</label>${nF?`<button class="sortedmore" data-sfreset>Сбросить фильтры</button>`:''}</div></div>`;
+    if(!a.length){h+=emptyHTML('Пусто','С такими фильтрами задач нет.');break}
     const ttl=(c,n)=>`<i class="sgdot" style="background:${c||'#8a8f8b'}"></i>${esc(n)}`;const G=(t,arr)=>{if(arr.length)h+=group(t,arr.sort(cmp),{nest:true})};
-    if(by==='proj'){const ps=S.meta.projects.filter(p=>!p.archived);const kids=id=>ps.filter(p=>(p.parentId||null)===id).sort((x,y)=>(x.order||0)-(y.order||0));const ord=[];const walk=(id,path)=>kids(id).forEach(p=>{const nm=path?path+' / '+p.title:p.title;ord.push([p,nm]);walk(p.id,nm)});walk(null,'');
+    if(by==='proj'){const kids=id=>ps.filter(p=>(p.parentId||null)===id);const ord=[];const walk=(id,path)=>kids(id).forEach(p=>{const nm=path?path+' / '+p.title:p.title;ord.push([p,nm]);walk(p.id,nm)});walk(null,'');
       for(const [p,nm] of ord)G(ttl(p.color,(p.emoji?p.emoji+' ':'')+nm),a.filter(t=>t.projectId===p.id));
       G(ttl(null,'Без проекта'),a.filter(t=>!t.projectId||!ord.some(([p])=>p.id===t.projectId)))}
     else if(by==='tag'){for(const tg of S.meta.tags)G(ttl(tg.color,'#'+tg.title),a.filter(t=>(t.tags||[]).includes(tg.id)));G(ttl(null,'Без тегов'),a.filter(t=>!(t.tags||[]).length))}
@@ -1810,3 +1821,10 @@ document.addEventListener('change',e=>{if(e.target.matches('[data-clmodel]')){S.
 {const _rcl=render;render=function(){_rcl();if(!S.meta)return;const tb=document.querySelector('.top .tbar');if(tb&&!tb.querySelector('[data-x=claude]')){const d=tb.querySelector('[data-x=dictate]');const bt=document.createElement('button');bt.dataset.x='claude';bt.className='clbtn';bt.title='ИИ-помощник';bt.setAttribute('aria-label','ИИ-помощник');bt.innerHTML=ic('claude');d?d.after(bt):tb.prepend(bt)}
   const tab=$('#tabbar');if(tab&&!tab.querySelector('[data-x=claude]')){const f=tab.querySelector('.fab');const bt=document.createElement('button');bt.dataset.x='claude';bt.innerHTML=ic('claude')+'<span>ИИ</span>';f?tab.insertBefore(bt,f):tab.appendChild(bt)}
   document.querySelectorAll('[data-x=claude]').forEach(x=>x.classList.toggle('on',CL.open))}}
+
+function sortedF(){const st=S.meta.settings;if(!st.sortedF)st.sortedF={date:[st.sortedShow&&st.sortedShow!=='all'&&st.sortedShow!=='high'?st.sortedShow:'nodate'].filter(Boolean),prio:st.sortedShow==='high'?['0']:[],proj:[],tag:[]};const F=st.sortedF;['date','prio','proj','tag'].forEach(k=>F[k]=F[k]||[]);return F}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sf],[data-sortedopen],[data-sfreset]');if(!b)return;const st=S.meta.settings;
+  if(b.dataset.sortedopen){st.sortedOpen=st.sortedOpen||{};st.sortedOpen[b.dataset.sortedopen]=!st.sortedOpen[b.dataset.sortedopen]}
+  else if(b.hasAttribute('data-sfreset')){st.sortedF={date:[],prio:[],proj:[],tag:[]}}
+  else{const F=sortedF();const g=b.dataset.sf,v=b.dataset.sv;const i=F[g].indexOf(v);i<0?F[g].push(v):F[g].splice(i,1)}
+  const sc=$('#content').scrollTop;saveMeta();render();$('#content').scrollTop=sc});
