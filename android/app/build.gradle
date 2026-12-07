@@ -11,7 +11,7 @@ android {
     }
     signingConfigs {
         release {
-            storeFile file('../release.jks')
+            storeFile file('../signing.jks')
             storePassword System.getenv('KS_PASS')
             keyAlias 'gradinarian'
             keyPassword System.getenv('KS_PASS')
