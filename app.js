@@ -254,6 +254,26 @@ function renderContent(){
     if(!over.length&&!td.length)h+=emptyHTML('На сегодня всё чисто','Добавь задачу строкой сверху. Слово «завтра» в тексте сразу поставит дату.');h+=doneToggle();break}
   case 'inbox':{const a=tasks.filter(t=>!t.projectId&&!t.deferred&&(showDone||open(t)||keepDone(t)));setHead('Входящие','Задачи без проекта');h=(a.length?nestHTML(a):emptyHTML('Входящие пусты','Сюда попадает всё, что ещё не разложено по проектам.'))+doneToggle();break}
   case 'unplaced':{const a=tasks.filter(t=>!t.projectId&&(showDone||open(t)||keepDone(t)));setHead('Без проекта','Все задачи вне проектов');h=(a.length?nestHTML(a):emptyHTML('Пусто','Здесь задачи без проекта, с датой и без.'))+doneToggle();break}
+  case 'sorted':{const st=S.meta.settings;const by=st.sortedBy||'proj',sh=st.sortedShow||'nodate',inb=!!st.sortedInbox;
+    const pass=t=>{if(!open(t)||t.parentId)return false;const sorted=!!(t.projectId||(t.tags||[]).length);if(!sorted&&!inb)return false;const dated=!!(t.start||t.deadline);
+      return sh==='all'?true:sh==='nodate'?!dated&&!t.deferred:sh==='dated'?dated:sh==='someday'?!!t.deferred:sh==='over'?isOver(t):sh==='high'?t.priority===0:true};
+    const a=tasks.filter(pass);
+    const SHOW=[['nodate','Без даты'],['all','Все'],['dated','С датой'],['over','Просроченные'],['someday','Когда-нибудь'],['high','Высокий приоритет']];
+    const BY=[['proj','Проекты'],['tag','Теги'],['prio','Приоритет'],['date','Дата'],['none','Без групп']];
+    setHead('Все задачи',`${SHOW.find(x=>x[0]===sh)[1]} · ${a.length}`);
+    h=`<div class="sortedbar"><div class="sortedrow"><span>Показать</span><div class="sortedseg">${SHOW.map(([k,l])=>`<button class="${sh===k?'on':''}" data-sortedshow="${k}">${l}</button>`).join('')}</div></div>
+      <div class="sortedrow"><span>Группы</span><div class="sortedseg">${BY.map(([k,l])=>`<button class="${by===k?'on':''}" data-sortedby="${k}">${l}</button>`).join('')}</div>
+      <label class="sortedinb"><input type="checkbox" data-sortedinbox ${inb?'checked':''}> Входящие тоже</label></div></div>`;
+    if(!a.length){h+=emptyHTML('Пусто','По выбранному принципу задач нет.');break}
+    const ttl=(c,n)=>`<i class="sgdot" style="background:${c||'#8a8f8b'}"></i>${esc(n)}`;const G=(t,arr)=>{if(arr.length)h+=group(t,arr.sort(cmp),{nest:true})};
+    if(by==='proj'){const ps=S.meta.projects.filter(p=>!p.archived);const kids=id=>ps.filter(p=>(p.parentId||null)===id).sort((x,y)=>(x.order||0)-(y.order||0));const ord=[];const walk=(id,path)=>kids(id).forEach(p=>{const nm=path?path+' / '+p.title:p.title;ord.push([p,nm]);walk(p.id,nm)});walk(null,'');
+      for(const [p,nm] of ord)G(ttl(p.color,(p.emoji?p.emoji+' ':'')+nm),a.filter(t=>t.projectId===p.id));
+      G(ttl(null,'Без проекта'),a.filter(t=>!t.projectId||!ord.some(([p])=>p.id===t.projectId)))}
+    else if(by==='tag'){for(const tg of S.meta.tags)G(ttl(tg.color,'#'+tg.title),a.filter(t=>(t.tags||[]).includes(tg.id)));G(ttl(null,'Без тегов'),a.filter(t=>!(t.tags||[]).length))}
+    else if(by==='prio'){G(ttl('#e5484d','Высокий'),a.filter(t=>t.priority===0));G(ttl('#f5a524','Средний'),a.filter(t=>t.priority===1||t.priority==null));G(ttl('#3e9bf5','Низкий'),a.filter(t=>t.priority===2))}
+    else if(by==='date'){const t1=addDays(t0,1),w=addDays(t0,7);const d=t=>dueDay(t)||t.deadline;G(ttl('#e5484d','Просрочено'),a.filter(t=>d(t)&&d(t)<t0));G(ttl(null,'Сегодня'),a.filter(t=>d(t)===t0));G(ttl(null,'Завтра'),a.filter(t=>d(t)===t1));G(ttl(null,'На неделе'),a.filter(t=>d(t)>t1&&d(t)<=w));G(ttl(null,'Позже'),a.filter(t=>d(t)>w));G(ttl(null,'Без даты'),a.filter(t=>!d(t)))}
+    else G(ttl(null,'Все'),a);
+    break}
   case 'someday':{const a=tasks.filter(t=>t.deferred&&open(t));setHead('Когда-нибудь','Идеи и дела без срока');h=a.length?nestHTML(a):emptyHTML('Пока пусто','Отметь в карточке задачи «Когда-нибудь», и она переедет сюда из списков.');break}
   case 'upcoming':{setHead('Планы','');const ws=S.meta.settings.weekStart;const wk0=addDays(t0,planWeek*7);
     h=`<div class="pstrip"><button class="ic" data-act="planW" data-v="-1" aria-label="Предыдущая неделя">${ic('left')}</button>${[...Array(7)].map((_,i)=>{const d=addDays(wk0,i);const n=tasks.filter(t=>open(t)&&dueDay(t)===d).length;return`<button class="pday ${d===t0?'today':''}" data-act="planJump" data-d="${d}"><small>${WDS[new Date(d+'T00:00').getDay()]}.</small><b>${+d.slice(8)}</b>${n?`<i>${n}</i>`:''}</button>`}).join('')}<button class="ic" data-act="planW" data-v="1" aria-label="Следующая неделя">${ic('right')}</button></div>`;
@@ -1689,3 +1709,12 @@ const SGWDF=['воскресенье','понедельник','вторник',
     wk.insertAdjacentHTML('beforeend',`<button class="sgarr" data-sgwk="-1" aria-label="Назад">${ic('left')}</button><button class="sgarr" data-sgwk="1" aria-label="Вперёд">${ic('right')}</button>`)}
 }}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-sgwk]');if(!b)return;e.preventDefault();e.stopPropagation();sgWeek+=+b.dataset.sgwk;render()},true);
+
+// ===== Раздел «Без даты»: все разобранные задачи (с проектом или тегом) без даты =====
+SIDE_TOP.splice(SIDE_TOP.indexOf('calendar')+1,0,'sorted');
+VIEWS.sorted=['Все задачи','list'];
+{const i=MORE_L.findIndex(x=>x[0]==='calendar');MORE_L.splice(i+1,0,['sorted','Все задачи','list'])}
+const sortedCount=()=>allTasks().filter(t=>open(t)&&!t.start&&!t.deadline&&!t.parentId&&(t.projectId||(t.tags||[]).length)).length;
+{const _rsc=render;render=function(){_rsc();if(!S.meta)return;const n=sortedCount();document.querySelectorAll('#side [data-nav=sorted]').forEach(b=>{b.querySelector('.n')?.remove();if(n)b.insertAdjacentHTML('beforeend',`<span class="n">${n}</span>`)})}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-sortedby],[data-sortedshow]');if(!b)return;const st=S.meta.settings;if(b.dataset.sortedby)st.sortedBy=b.dataset.sortedby;else st.sortedShow=b.dataset.sortedshow;saveMeta();render()});
+document.addEventListener('change',e=>{if(!e.target.matches('[data-sortedinbox]'))return;S.meta.settings.sortedInbox=e.target.checked;saveMeta();render()});

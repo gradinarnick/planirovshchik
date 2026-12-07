@@ -1171,6 +1171,19 @@ body.sgd .mcmore{font-size:11px;font-weight:600;color:var(--fg)}
 body.sgd.v-cal .top>.sgcalctl{order:3;height:48px;display:flex;align-items:center;gap:4px}
 body.sgd.v-cal .top>div:has(>#vtitle){flex:1 1 calc(100% - 320px)}
 body.sgd .sgctb{font-size:20px;font-weight:600}
+
+/* Раздел «Без даты» */
+.sortedbar{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px}
+.sortedrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sortedrow>span{font-size:12px;color:var(--muted);min-width:64px}
+.sortedinb{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.sortedseg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;margin:0;border-radius:8px;background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.sortedseg button{padding:5px 12px;border-radius:6px;font:inherit;font-size:13px;color:var(--muted)}
+.sortedseg button.on{background:var(--surface,var(--bg));color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+.sgdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;vertical-align:1px}
+body.sgm .sortedbar{margin:8px 14px 4px}
+body.sgm .sortedrow>span{min-width:0;width:100%}
+body.sgm .sortedseg button{padding:5px 9px}
 </style>
 </head>
 <body>
@@ -1212,7 +1225,7 @@ body.sgd .sgctb{font-size:20px;font-weight:600}
 <div id="toast" hidden></div>
 <div id="modal" hidden></div>
 
-<script type="module" src="app.js?v=20261207d"></script>
+<script type="module" src="app.js?v=20261207e"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>
