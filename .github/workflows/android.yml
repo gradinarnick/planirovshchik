@@ -17,15 +17,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Signing key
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KS_PASS" ]; then echo "::error::Добавьте секрет KEYSTORE_PASSWORD: Settings → Secrets and variables → Actions"; exit 1; fi
+          if [ ! -f android/signing.jks ]; then
+            keytool -genkeypair -keystore android/signing.jks -alias gradinarian -keyalg RSA -keysize 2048 -validity 36500 -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Gradinarian, O=Gradinarnick, C=MD"
+            git config user.name github-actions
+            git config user.email github-actions@users.noreply.github.com
+            git add android/signing.jks
+            git commit -m "Android: signing key [skip ci]"
+            git push
+          fi
       - name: Build APK
         working-directory: android
         env:
           KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
           VCODE: ${{ github.run_number }}
           VNAME: 1.${{ github.run_number }}
-        run: |
-          if [ -z "$KS_PASS" ]; then echo "::error::Добавьте секрет KEYSTORE_PASSWORD в Settings → Secrets → Actions"; exit 1; fi
-          gradle assembleRelease --no-daemon --stacktrace
+        run: gradle assembleRelease --no-daemon --stacktrace
       - run: cp android/app/build/outputs/apk/release/app-release.apk Gradinarian.apk
       - uses: softprops/action-gh-release@v2
         with:
