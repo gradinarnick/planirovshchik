@@ -1,0 +1,28 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'io.github.gradinarnick.gradinarian'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.gradinarnick.gradinarian'
+        minSdk 21
+        targetSdk 34
+        versionCode((System.getenv('VCODE') ?: '1') as int)
+        versionName(System.getenv('VNAME') ?: '1.0')
+    }
+    signingConfigs {
+        release {
+            storeFile file('../release.jks')
+            storePassword System.getenv('KS_PASS')
+            keyAlias 'gradinarian'
+            keyPassword System.getenv('KS_PASS')
+        }
+    }
+    buildTypes {
+        release { signingConfig signingConfigs.release; minifyEnabled false }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+}
