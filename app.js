@@ -526,7 +526,7 @@ function pomoDone(taskId){const pc=S.meta.settings.pomo;let n=0;try{const k='pom
   const long=n%Math.max(1,pc.every)===0;const mins=long?pc.long:pc.short;if(pc.sound)beep();notify('Помодоро закончено',`Перерыв ${mins} мин${long?' (длинный)':''}. Сегодня помодоро: ${n}`,taskId);toast(`Помодоро закончено. Перерыв ${mins} мин`);
   breakEnd=Date.now()+mins*60000;breakTask=taskId}
 function stopTimer(silent){const r=S.meta.running;if(!r)return;S.meta.running=null;const dur=Math.round((Math.min(Date.now(),r.limit?r.start+r.limit*1000:Infinity)-r.start)/1000);const t=S.tasks.get(r.taskId);
-  if(dur>=5){S.meta.timeLog.push({id:uid(),taskId:r.taskId,projectId:t?.projectId||null,title:t?.title||'',start:r.start,dur});if(S.meta.timeLog.length>1500)S.meta.timeLog=S.meta.timeLog.slice(-1500);if(t){t.timeSpent=(t.timeSpent||0)+dur;saveTask(t,{quiet:true})}}saveMeta();if(!silent)toast(`Записано: ${fmtDur(dur)}`)}
+  if(dur>=5){S.meta.timeLog.push({id:uid(),taskId:r.taskId,projectId:t?.projectId||null,title:t?.title||'',start:r.start,dur,pomo:!!(r.pomo&&r.limit&&dur>=r.limit-2)});if(S.meta.timeLog.length>1500)S.meta.timeLog=S.meta.timeLog.slice(-1500);if(t){t.timeSpent=(t.timeSpent||0)+dur;saveTask(t,{quiet:true})}}saveMeta();if(!silent)toast(`Записано: ${fmtDur(dur)}`)}
 setInterval(()=>{if(breakEnd&&Date.now()>=breakEnd&&S.meta){const pc=S.meta.settings.pomo;breakEnd=0;if(pc.sound)beep();if(pc.auto&&breakTask&&S.tasks.get(breakTask)&&!S.meta.running){startTimer(breakTask,pc.work*60,true);notify('Перерыв окончен','Начался новый помодоро',breakTask)}else notify('Перерыв окончен','Можно продолжать',breakTask)}
   const r=S.meta?.running;if(!r)return;const s=(Date.now()-r.start)/1000;if(r.limit&&s>=r.limit){stopTimer(true);if(r.pomo)pomoDone(r.taskId);else toast('Время вышло');return}const a=$('#runclock'),b=$('#bigclock');if(a)a.textContent=clock(s);if(b)b.textContent=clock(s)},1000);
 
@@ -1913,3 +1913,6 @@ document.addEventListener('click',e=>{
     return sgPop([{icon:'prio',label:'Приоритет',run:()=>setTimeout(prio,0)},{icon:'note',label:'Конвертировать в заметку',run:()=>{const title=($('#sqaIn').value||'').trim()||'Новая заметка';const n=typeof newNote==='function'?newNote({title,projectId:SQA.projectId}):null;sqaClose();if(n){selNoteId=n.id;selId=null;render();renderDetail(true)}else toast('Не получилось создать заметку')}},{icon:'expand',label:'Открыть задачу',run:()=>sqaSave(true)}],r.left,r.top-140)}
 },true);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sqa:not([hidden])'))sqaClose()});
+
+/* помодоро прошлых запусков не имели метки pomo: один раз помечаем сегодняшние записи ровно по длине периода */
+{const _rpm=render;render=function(){_rpm();if(!S.meta||S.meta.settings.migPomo)return;const td=today();let n=0;for(const e of S.meta.timeLog||[]){if(e.pomo||iso(new Date(e.start))!==td)continue;const m=e.dur/60;if(Number.isInteger(m)&&m>=5&&m<=60){e.pomo=true;n++}}S.meta.settings.migPomo=1;saveMeta({quiet:true})}}
