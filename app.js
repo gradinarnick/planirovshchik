@@ -1925,3 +1925,21 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sqa:not([hidden
  document.addEventListener('touchmove',e=>{if(R)e.preventDefault()},{passive:false});
  const fin=e=>{if(!R)return;const r=R;R=null;r.el.classList.remove('rszing');swallow=true;setTimeout(()=>swallow=false,80);if(e.type==='pointercancel'||r.dur===r.d0&&!r.t.duration&&r.dur===60&&false)return;if(r.dur!==r.t.duration){const before=clone(r.t);r.t.duration=r.dur;saveTask(r.t);toast('Окончание: '+fmt(r.s+r.dur),()=>{S.tasks.set(before.id,before);saveTask(before)})}};
  document.addEventListener('pointerup',fin,true);document.addEventListener('pointercancel',fin,true)}
+
+/* ===== часы рядом с заголовком «Сегодня» ===== */
+(function(){
+  const st=document.createElement('style');
+  st.textContent='#vclock{margin-left:10px;display:inline-flex;align-items:baseline;gap:8px;font:300 15px/1 ui-rounded,"SF Pro Rounded","Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:.02em;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;-webkit-text-fill-color:currentColor}#vclock b{font-weight:500;font-size:17px;color:var(--text,inherit);letter-spacing:.04em}#vclock i{font-style:normal}@media(max-width:700px){#vclock .full{display:none}#vclock{margin-left:8px;font-size:13px}#vclock b{font-size:15px}}';
+  document.head.appendChild(st);
+  const WDs=['Вс','Пн','Вт','Ср','Чт','Пт','Сб'],WDl=['воскресенье','понедельник','вторник','среда','четверг','пятница','суббота'];
+  const p=n=>String(n).padStart(2,'0');
+  function paint(){const el=document.getElementById('vclock');if(!el)return;const d=new Date();
+    el.innerHTML=`<i><span class="full">${WDl[d.getDay()]}, </span>${d.getDate()} ${MONG2[d.getMonth()]}<span class="full"> ${d.getFullYear()}</span></i><b>${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}</b>`}
+  function sync(){const t=document.getElementById('vtitle');if(!t)return;const on=typeof view!=='undefined'&&view&&view.type==='today';
+    let el=document.getElementById('vclock');
+    if(!on){el&&el.remove();return}
+    if(!el){el=document.createElement('span');el.id='vclock';t.appendChild(el)}paint()}
+  const _sh=setHead;setHead=function(a,b){_sh(a,b);sync()};
+  setInterval(()=>{if(document.getElementById('vclock'))paint();else sync()},1000);
+  sync();
+})();
