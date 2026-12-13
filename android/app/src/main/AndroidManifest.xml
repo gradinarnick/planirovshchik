@@ -6,7 +6,7 @@
         <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
     </queries>
     <application
-        android:label="Gradinarian"
+        android:label="${appLabel}"
         android:icon="@drawable/ic_launcher"
         android:roundIcon="@drawable/ic_launcher"
         android:allowBackup="true"
@@ -15,8 +15,8 @@
         <activity
             android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
             android:exported="true"
-            android:label="Gradinarian">
-            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://gradinarnick.github.io/planirovshchik/" />
+            android:label="${appLabel}">
+            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="${startUrl}" />
             <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/bg" />
             <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/bg" />
             <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/bg" />
@@ -30,7 +30,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="gradinarnick.github.io" android:pathPrefix="/planirovshchik" />
+                <data android:scheme="https" android:host="gradinarnick.github.io" android:pathPrefix="${pathPrefix}" />
             </intent-filter>
         </activity>
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />

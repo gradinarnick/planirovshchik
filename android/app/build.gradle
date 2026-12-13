@@ -3,11 +3,23 @@ android {
     namespace 'io.github.gradinarnick.gradinarian'
     compileSdk 34
     defaultConfig {
-        applicationId 'io.github.gradinarnick.gradinarian'
         minSdk 21
         targetSdk 34
         versionCode((System.getenv('VCODE') ?: '1') as int)
         versionName(System.getenv('VNAME') ?: '1.0')
+    }
+    flavorDimensions 'app'
+    productFlavors {
+        gradinarian {
+            dimension 'app'
+            applicationId 'io.github.gradinarnick.gradinarian'
+            manifestPlaceholders = [appLabel: 'Gradinarian', startUrl: 'https://gradinarnick.github.io/planirovshchik/', pathPrefix: '/planirovshchik']
+        }
+        center {
+            dimension 'app'
+            applicationId 'io.github.gradinarnick.moycentr'
+            manifestPlaceholders = [appLabel: '\u041c\u043e\u0439 \u0446\u0435\u043d\u0442\u0440', startUrl: 'https://gradinarnick.github.io/center/', pathPrefix: '/center']
+        }
     }
     signingConfigs {
         release {
