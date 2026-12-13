@@ -11,7 +11,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;600&display=swap" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1294,7 +1294,7 @@ body.sgm #detail.sgdet .dbody{flex:1 0 auto}
 <div id="toast" hidden></div>
 <div id="modal" hidden></div>
 
-<script type="module" src="app.js?v=20261209a"></script>
-<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+<script type="module" src="app.js?v=20261213a"></script>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.updated&&!sessionStorage.gr_rl){sessionStorage.gr_rl=1;var a=document.activeElement;if(!(a&&/INPUT|TEXTAREA/.test(a.tagName)))location.reload()}})}</script>
 </body>
 </html>

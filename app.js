@@ -38,7 +38,7 @@ const ic=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||''}</svg>`;
 
 /* ---------- state ---------- */
 const S={meta:null,tasks:new Map(),notes:new Map(),user:null};
-let planWeek=0,planJump=null,habMonth=today().slice(0,7),tgScroll=null,calMode='month',pendingOpen=(location.hash.match(/#t=([\w-]+)/)||[])[1]||null;const unlocked=new Set();
+let planWeek=0,planJump=null,planSel=null,habMonth=today().slice(0,7),tgScroll=null,calMode='month',pendingOpen=(location.hash.match(/#t=([\w-]+)/)||[])[1]||null;const unlocked=new Set();
 let view={type:'today'},selId=null,selNoteId=null,noteMode='view',projTab='tasks',showDone=false,searchQ='',calMonth=today().slice(0,7),calDay=today(),kanbanProj='',notesProj='';
 function defaultMeta(){return{projects:[{id:uid(),title:'Личное',emoji:'🏠',color:COLORS[1],archived:false,order:1,parentId:null}],groups:[],tags:[],columns:[{id:'c1',title:'Надо сделать'},{id:'c2',title:'В работе'},{id:'c3',title:'Готово'}],habits:[],timeLog:[],running:null,filesFolderId:null,settings:defaultSettings(),updatedAt:Date.now()}}
 function defaultSettings(){return{weekStart:1,autoRemind:false,threePane:false,mig2p:1,archiveMode:'now',overdue:true,anim:true,hideTpl:false,dim:false,toc:true,qaStrip:true,qaProj:'@',qaTag:'#',list:{icons:true,tags:true,path:true,stats:true},tbHidden:[],hidden:[],pomo:{work:25,short:5,long:15,every:4,auto:false,sound:true}}}
@@ -292,7 +292,7 @@ function renderContent(){
     const end=addDays(t0,13);const rest=tasks.filter(t=>open(t)&&dueDay(t)>end).sort((x,y)=>dueDay(x)<dueDay(y)?-1:1);const byM={};for(const t of rest){const d=dueDay(t),k=d.slice(0,7);(byM[k]=byM[k]||[]).push(t)}
     const m0=end.slice(0,7);if(!byM[m0])byM[m0]=[];for(let i=1;i<=3;i++){const dd=new Date(t0+'T00:00');dd.setMonth(dd.getMonth()+i,1);const k=iso(dd).slice(0,7);if(!byM[k])byM[k]=[]}
     Object.keys(byM).sort().forEach(k=>{const [y,m]=k.split('-').map(Number);const last=new Date(y,m,0).getDate();const lbl=k===m0?`${MONN[m-1].toLowerCase()} ${+addDays(end,1).slice(8)}–${last}`:MONN[m-1].toLowerCase()+(y!==new Date().getFullYear()?' '+y:'');h+=group(lbl,byM[k],{always:true})});
-    setTimeout(()=>{if(planJump){document.getElementById('pd-'+planJump)?.scrollIntoView({block:'start'});planJump=null}},0);break}
+    setTimeout(()=>{if(planJump){document.getElementById('pd-'+planJump)?.scrollIntoView({block:'start'});planSel=planJump;planJump=null}},0);break}
   case 'calendar':{const ws=S.meta.settings.weekStart;const [y,m]=calMonth.split('-').map(Number);const first=new Date(y,m-1,1);const off=(first.getDay()-ws+7)%7;const gs=iso(new Date(y,m-1,1-off));const by={};for(const t of tasks){if(t.state==='cancelled')continue;for(const d of new Set([t.start,t.deadline].filter(Boolean)))(by[d]=by[d]||[]).push(t)}
     const bar=`<div class="toolbar"><div class="seg">${[['day','День'],['3d','3 дня'],['week','Неделя'],['month','Месяц']].map(([v,l])=>`<button class="${calMode===v?'on':''}" data-act="calMode" data-v="${v}">${l}</button>`).join('')}</div><button class="btn ghost sm" data-act="calPrev" aria-label="Назад">${ic('left')}</button><button class="btn ghost sm" data-act="calToday">Сегодня</button><button class="btn ghost sm" data-act="calNext" aria-label="Вперёд">${ic('right')}</button><input class="inp sm" type="date" id="calJump" value="${calDay}" aria-label="Перейти к дате"></div>`;
     if(calMode!=='month'){const wk0=addDays(calDay,-((new Date(calDay+'T00:00').getDay()-ws+7)%7));const ds=calMode==='week'?[...Array(7)].map((_,i)=>addDays(wk0,i)).filter(d=>!S.meta.settings.hideWE||![0,6].includes(new Date(d+'T00:00').getDay())):calMode==='3d'?[calDay,addDays(calDay,1),addDays(calDay,2)]:[calDay];
@@ -1244,7 +1244,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
   if(k==='more')sgMore(r.right-240,r.bottom+4);
   else if(k==='fold'){const d=b.dataset.d;sgFold.has(d)?sgFold.delete(d):sgFold.add(d);S.meta.settings.planFold=[...sgFold].filter(x=>x>=today());saveMeta()}
   else if(k==='day'){planJump=b.dataset.d;sgFold.delete(planJump);render()}
-  else if(k==='todayW'){sgWeek=0;planJump=null;render();$('#content').scrollTop=0}
+  else if(k==='todayW'){sgWeek=0;planJump=null;planSel=null;render();$('#content').scrollTop=0}
   else if(k==='month')sgDateSheet(planJump||today(),d=>{planJump=d;const t0=today();const base=addDays(t0,-((new Date(t0+'T00:00').getDay()-(S.meta.settings.weekStart??1)+7)%7));sgWeek=Math.floor((new Date(d+'T00:00')-new Date(base+'T00:00'))/6048e5);sgFold?.delete(d);render()})},true);
 function sgDateSheet(cur,cb){const ws=S.meta.settings.weekStart??1;let ym=cur.slice(0,7);const tasks=allTasks();const m=modal('<div class="sgsheet sgdate"></div>');m.classList.add('sgbottom');const box=m.querySelector('.sgdate');
   const draw=()=>{const [Y,M]=ym.split('-').map(Number);const first=new Date(Y,M-1,1);const off=(first.getDay()-ws+7)%7;const n=new Date(Y,M,0).getDate();const wd=ws?['Пн','Вт','Ср','Чт','Пт','Сб','Вс']:['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
@@ -1461,7 +1461,7 @@ function sgMiniCal(anchor,cur,cb){document.querySelector('.sgmcal')?.remove();co
   p.style.left=Math.max(8,Math.min(r.left,innerWidth-290))+'px';p.style.top=Math.max(8,Math.min(r.bottom+4,innerHeight-330))+'px';
   p.onclick=e=>{e.stopPropagation();const m=e.target.closest('[data-m]');if(m){const d=new Date(ym+'-01T00:00');d.setMonth(d.getMonth()+ +m.dataset.m);ym=iso(d).slice(0,7);draw();return}const b=e.target.closest('[data-dd]');if(b){p.remove();cb(b.dataset.dd||null)}};
   setTimeout(()=>document.addEventListener('pointerdown',function off(e){if(!p.contains(e.target)){p.remove();document.removeEventListener('pointerdown',off,true)}},true),0)}
-function sgNewTask(def={}){const st={projectId:def.projectId??(view.type==='project'?view.id:null),groupId:def.groupId||null,start:def.start??(view.type==='today'?today():view.type==='upcoming'&&planJump?planJump:null),time:def.time||null,repeat:null,deadline:null,cl:false,cm:false};
+function sgNewTask(def={}){const st={projectId:def.projectId??(view.type==='project'?view.id:null),groupId:def.groupId||null,start:def.start??(view.type==='today'?today():view.type==='upcoming'&&(planJump||planSel)?(planJump||planSel):null),time:def.time||null,repeat:null,deadline:null,cl:false,cm:false};
   const m=modal('<div class="sgnt"></div>');m.classList.add('sgntm');const box=m.querySelector('.sgnt');
   const REP={daily:'Каждый день',weekdays:'По будням',weekly:'Каждую неделю',monthly:'Каждый месяц',yearly:'Каждый год'};
   const chips=()=>{const p=proj(st.projectId);return`<button class="sgchip ${st.projectId?'on':''}" data-c="proj">${p?`<i class="sgpd" style="--c:${esc(p.color)}"></i>${esc(p.title)}`:`${ic('inbox')}Входящие`}</button><button class="sgchip ${st.start?'on':''}" data-c="date">${ic('calday')}${st.start?sgDateL(st.start)+(st.time?', '+st.time:''):'Дата старта'}</button><button class="sgchip ${st.repeat?'on':''}" data-c="rep">${ic('repeat')}${st.repeat?REP[st.repeat]:'Повторить'}</button><button class="sgchip ${st.deadline?'on':''}" data-c="dl">${ic('flag')}${st.deadline?'до '+sgDateL(st.deadline):'Крайний срок'}</button><button class="sgchip ${st.cl?'on':''}" data-c="cl">${ic('list')}Чек-лист</button><button class="sgchip ${st.cm?'on':''}" data-c="cm">${ic('chat')}Комментарии</button>`};
@@ -1483,8 +1483,10 @@ function sgNewTask(def={}){const st={projectId:def.projectId??(view.type==='proj
    else if(k==='cl'){st.cl=!st.cl;$('#sgntCl').hidden=!st.cl;if(st.cl)$('#sgntCl').focus();redraw()}
    else if(k==='cm'){st.cm=!st.cm;$('#sgntCm').hidden=!st.cm;if(st.cm)$('#sgntCm').focus();redraw()}};
   m.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sgntTitle'){e.preventDefault();save()}if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();save()}})}
-document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act=qaFocus],[data-act=addIn]');if(!b||!S.meta||b.dataset.time||isM())return;if(view.type==='notes'||(view.type==='project'&&projTab==='notes'))return;e.preventDefault();e.stopPropagation();
-  sgNewTask({projectId:b.dataset.project||undefined,groupId:b.dataset.group||null,start:b.dataset.start||undefined})},true);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act=qaFocus],[data-act=addIn]');if(!b||!S.meta||isM())return;if(view.type==='notes'||(view.type==='project'&&projTab==='notes'))return;e.preventDefault();e.stopPropagation();
+  sgNewTask({projectId:b.dataset.project||undefined,groupId:b.dataset.group||null,start:b.dataset.start||undefined,time:b.dataset.time||null})},true);
+/* клик по пустому месту «весь день» в календаре — задача на этот день без времени */
+document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('[data-dropday][data-allday]');if(!c||!S.meta||!c.dataset.dropday)return;if(e.target.closest('.wki,.mwev,.mcb,.tgev,button,a,input,[data-act],[data-id]'))return;e.preventDefault();e.stopPropagation();const d=c.dataset.dropday;if(isM())sqaOpen({start:d,time:null});else sgNewTask({start:d,time:null})},true);
 document.addEventListener('keydown',e=>{if(!S.meta||e.metaKey||e.ctrlKey||e.altKey)return;if(S.meta.settings.qaHot!==false&&(e.key==='n'||e.key==='т'||e.key==='N')&&!e.target.closest('input,textarea,select,[contenteditable]')&&$('#modal').hidden){e.preventDefault();e.stopImmediatePropagation();sgNewTask()}},true);
 /* ===== desktop settings like Singularity (left list + rows on the right) ===== */
 SET_NAV.splice(0,SET_NAV.length,
@@ -1876,7 +1878,7 @@ ICONS.qproj='<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>';
 const SQA={};
 function sqaDateL(d){if(!d)return'';const t0=today();if(d===t0)return'Сегодня';if(d===addDays(t0,1))return'Завтра';if(d===addDays(t0,-1))return'Вчера';try{return sgDate(d)}catch(e){return d}}
 function sqaOpen(o={}){const t0=today();const v=view.type;
-  Object.assign(SQA,{title:'',start:o.start!==undefined?o.start:(v==='today'?t0:v==='upcoming'?(typeof planJump==='string'&&planJump)||t0:null),time:o.time||null,projectId:o.projectId!==undefined?o.projectId:(v==='project'?view.id:null),groupId:o.groupId||null,columnId:o.columnId||S.meta.columns[0]?.id||null,tags:v==='tag'?[view.id]:[],priority:1,pinned:false});
+  Object.assign(SQA,{title:'',start:o.start!==undefined?o.start:(v==='today'?t0:v==='upcoming'?(typeof planJump==='string'&&planJump)||planSel||t0:null),time:o.time||null,projectId:o.projectId!==undefined?o.projectId:(v==='project'?view.id:null),groupId:o.groupId||null,columnId:o.columnId||S.meta.columns[0]?.id||null,tags:v==='tag'?[view.id]:[],priority:1,pinned:false});
   let ov=$('#sqa');if(!ov){ov=document.createElement('div');ov.id='sqa';document.body.appendChild(ov)}ov.hidden=false;document.body.classList.add('sqaon');sqaDraw();setTimeout(()=>$('#sqaIn')?.focus(),30)}
 function sqaClose(){const ov=$('#sqa');if(ov){ov.hidden=true;ov.innerHTML=''}document.body.classList.remove('sqaon');document.querySelector('.sgpop')?.remove()}
 function sqaDraw(){const ov=$('#sqa');if(!ov)return;const p=SQA.projectId?proj(SQA.projectId):null;const keep=$('#sqaIn')?.value;if(keep!=null)SQA.title=keep;
