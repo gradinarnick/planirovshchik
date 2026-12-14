@@ -169,7 +169,7 @@ function parseQuick(text){let pinned=false,title=' '+text+' ',start=null,priorit
   day('послезавтра',2);day('завтра',1);day('сегодня',0);
   if(/(^|\s)!!(?=\s)/.test(title)){priority=0;title=title.replace(/(^|\s)!!(?=\s)/,' ')}
   title=title.replace(new RegExp('(^|\\s)'+(S.meta.settings.qaTag||'#').replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([\\p{L}\\p{N}_-]+)','gu'),(m,s,name)=>{let tg=S.meta.tags.find(x=>x.title.toLowerCase()===name.toLowerCase());if(!tg){tg={id:uid(),title:name,color:COLORS[S.meta.tags.length%COLORS.length]};S.meta.tags.push(tg);saveMeta({quiet:true})}tags.push(tg.id);return' '});
-  if(remind===-1)remind=null;if((time||remind!==null)&&!start)start=today();if(S.meta.settings.qaStrip===false)title=' '+text+' ';return{title:title.replace(/\s+/g,' ').trim(),start,priority,tags,time,projectId,remind,pinned}}
+  if(remind===-1)remind=null;if((time||remind!==null)&&!start&&view.type!=='project')start=today();if(S.meta.settings.qaStrip===false)title=' '+text+' ';return{title:title.replace(/\s+/g,' ').trim(),start,priority,tags,time,projectId,remind,pinned}}
 
 /* ---------- markdown ---------- */
 function inl(s){s=esc(s);return s.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g,'$1<i>$2</i>').replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/(^|\s)(https?:\/\/[^\s<]+)/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>')}
@@ -1878,7 +1878,7 @@ ICONS.qproj='<path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>';
 const SQA={};
 function sqaDateL(d){if(!d)return'';const t0=today();if(d===t0)return'Сегодня';if(d===addDays(t0,1))return'Завтра';if(d===addDays(t0,-1))return'Вчера';try{return sgDate(d)}catch(e){return d}}
 function sqaOpen(o={}){const t0=today();const v=view.type;
-  Object.assign(SQA,{title:'',start:o.start!==undefined?o.start:(v==='today'?t0:v==='upcoming'?(typeof planJump==='string'&&planJump)||planSel||t0:null),time:o.time||null,projectId:o.projectId!==undefined?o.projectId:(v==='project'?view.id:null),groupId:o.groupId||null,columnId:o.columnId||S.meta.columns[0]?.id||null,tags:v==='tag'?[view.id]:[],priority:1,pinned:false});
+  Object.assign(SQA,{noProj:false,title:'',start:o.start!==undefined?o.start:(v==='today'?t0:v==='upcoming'?(typeof planJump==='string'&&planJump)||planSel||t0:null),time:o.time||null,projectId:o.projectId!==undefined?o.projectId:(v==='project'?view.id:null),groupId:o.groupId||null,columnId:o.columnId||S.meta.columns[0]?.id||null,tags:v==='tag'?[view.id]:[],priority:1,pinned:false});
   let ov=$('#sqa');if(!ov){ov=document.createElement('div');ov.id='sqa';document.body.appendChild(ov)}ov.hidden=false;document.body.classList.add('sqaon');sqaDraw();setTimeout(()=>$('#sqaIn')?.focus(),30)}
 function sqaClose(){const ov=$('#sqa');if(ov){ov.hidden=true;ov.innerHTML=''}document.body.classList.remove('sqaon');document.querySelector('.sgpop')?.remove()}
 function sqaDraw(){const ov=$('#sqa');if(!ov)return;const p=SQA.projectId?proj(SQA.projectId):null;const keep=$('#sqaIn')?.value;if(keep!=null)SQA.title=keep;
@@ -1894,9 +1894,9 @@ function sqaDraw(){const ov=$('#sqa');if(!ov)return;const p=SQA.projectId?proj(S
   const ta=$('#sqaIn');const fit=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,140)+'px'};fit();
   ta.oninput=()=>{SQA.title=ta.value;fit();ov.querySelector('.sqsend').disabled=!ta.value.trim()};
   ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sqaSave(false)}};
-  const ti=$('#sqaTime');ti.onchange=()=>{if(ti.value){SQA.time=ti.value;if(!SQA.start)SQA.start=today();sqaDraw()}}}
+  const ti=$('#sqaTime');ti.onchange=()=>{if(ti.value){SQA.time=ti.value;if(!SQA.start&&view.type!=='project')SQA.start=today();sqaDraw()}}}
 function sqaSave(openFull){const title=($('#sqaIn')?.value||'').trim();if(!title&&!openFull)return;const q=parseQuick(title||'');
-  const nt=newTask({pinned:q.pinned||SQA.pinned,title:q.title||title,priority:q.priority!==1?q.priority:SQA.priority,tags:[...new Set([...(SQA.tags||[]),...(q.tags||[])])],time:q.time||SQA.time,remind:q.remind,start:q.start||SQA.start,projectId:q.projectId||SQA.projectId,groupId:SQA.groupId,columnId:SQA.columnId});
+  const nt=newTask({pinned:q.pinned||SQA.pinned,title:q.title||title,priority:q.priority!==1?q.priority:SQA.priority,tags:[...new Set([...(SQA.tags||[]),...(q.tags||[])])],time:q.time||SQA.time,remind:q.remind,start:q.start||SQA.start,projectId:q.projectId||SQA.projectId||(view.type==='project'&&!SQA.noProj?view.id:null),groupId:SQA.groupId,columnId:SQA.columnId});
   if(openFull){sqaClose();selId=nt.id;render();renderDetail(true);return}
   SQA.title='';$('#sqaIn').value='';$('#sqaIn').style.height='auto';$('#sqa .sqsend').disabled=true;toast('Задача добавлена');render()}
 document.addEventListener('click',e=>{
@@ -1908,7 +1908,7 @@ document.addEventListener('click',e=>{
   if(q==='untag'){SQA.tags=SQA.tags.filter(x=>x!==b.dataset.id);return sqaDraw()}
   if(q==='date'){const keep=$('#sqaIn').value;return sgDateSheet(SQA.start||today(),d=>{SQA.title=keep;SQA.start=d;sqaDraw()})}
   if(q==='time'){const ti=$('#sqaTime');ti.value=SQA.time||'';try{ti.showPicker()}catch(err){ti.focus();ti.click()}return}
-  if(q==='proj'){const ps=S.meta.projects.filter(p=>!p.archived);const items=[{icon:'inbox',label:'Без проекта',run:()=>{SQA.projectId=null;sqaDraw()}},...ps.map(p=>({icon:'folder',label:clProjPath(p),run:()=>{SQA.projectId=p.id;SQA.groupId=null;sqaDraw()}}))];return sgPop(items,r.left,r.top-Math.min(items.length,9)*42-10)}
+  if(q==='proj'){const ps=S.meta.projects.filter(p=>!p.archived);const items=[{icon:'inbox',label:'Без проекта',run:()=>{SQA.projectId=null;SQA.noProj=true;sqaDraw()}},...ps.map(p=>({icon:'folder',label:clProjPath(p),run:()=>{SQA.projectId=p.id;SQA.groupId=null;sqaDraw()}}))];return sgPop(items,r.left,r.top-Math.min(items.length,9)*42-10)}
   if(q==='tag'){if(!S.meta.tags.length)return toast('Тегов пока нет');const items=S.meta.tags.map(t=>({icon:SQA.tags.includes(t.id)?'check':'tag',label:'#'+t.title,run:()=>{SQA.tags=SQA.tags.includes(t.id)?SQA.tags.filter(x=>x!==t.id):[...SQA.tags,t.id];sqaDraw()}}));return sgPop(items,r.left,r.top-Math.min(items.length,9)*42-10)}
   if(q==='prio'||q==='more'){const prio=()=>sgPop([{icon:'flag',label:'Высокий приоритет',run:()=>{SQA.priority=0;sqaDraw()}},{icon:'flag',label:'Средний приоритет',run:()=>{SQA.priority=1;sqaDraw()}},{icon:'flag',label:'Низкий приоритет',run:()=>{SQA.priority=2;sqaDraw()}}],r.left,r.top-150);
     if(q==='prio')return prio();
