@@ -4,6 +4,8 @@ from datetime import datetime, timezone, timedelta
 from telethon import TelegramClient
 from telethon.sessions import StringSession
 
+if not os.environ.get('TG_SESSION'):
+    print('нет TG_SESSION, пропуск'); raise SystemExit(0)
 API_ID = int(os.environ['TG_API_ID']); API_HASH = os.environ['TG_API_HASH']
 SESSION = os.environ['TG_SESSION']; TOKEN = os.environ['MSG_TOKEN']
 WORKER = 'https://gradinarity-msg.gradinarnick.workers.dev/ingest'
