@@ -1945,3 +1945,40 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sqa:not([hidden
   setInterval(()=>{if(document.getElementById('vclock'))paint();else sync()},1000);
   sync();
 })();
+
+// ===== Сообщения: WhatsApp, Viber, Telegram, VK (уведомления с телефона) =====
+{
+const MSGW='https://gradinarity-msg.gradinarnick.workers.dev';
+const MSG={tab:'all',items:null,busy:false,err:'',chat:null,link:null};
+const MA={whatsapp:['WhatsApp','#25d366'],viber:['Viber','#7360f2'],telegram:['Telegram','#2aabee'],vk:['ВКонтакте','#0077ff']};
+const msgPost=async(p,extra={})=>{const u=auth.currentUser;if(!u)throw new Error('Сначала войдите в аккаунт');const idToken=await u.getIdToken();const r=await fetch(MSGW+'/'+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({idToken,...extra})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('Сервер недоступен ('+r.status+')'));return d};
+const msgLoad=async()=>{MSG.busy=true;try{const d=await msgPost('list');MSG.items=(d.items||[]).sort((a,b)=>b.ts-a.ts);MSG.err=''}catch(e){MSG.err=e.message}MSG.busy=false;if(view.type==='messages')render()};
+const msgTime=ts=>{const d=new Date(ts),n=new Date();const same=d.toDateString()===n.toDateString();return same?pad(d.getHours())+':'+pad(d.getMinutes()):pad(d.getDate())+'.'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const msgChats=()=>{const m=new Map();for(const it of MSG.items||[]){if(MSG.tab!=='all'&&it.app!==MSG.tab)continue;const k=it.app+'|'+it.chat;let c=m.get(k);if(!c){c={k,app:it.app,chat:it.chat,last:it,n:0};m.set(k,c)}c.n++}return [...m.values()]};
+VIEWS.messages=['Сообщения','mail'];
+SIDE_TOP.splice(SIDE_TOP.indexOf('habits')+1,0,'messages');
+{const i=MORE_L.findIndex(x=>x[0]==='habits');MORE_L.splice(i+1,0,['messages','Сообщения','mail'])}
+const css=document.createElement('style');css.textContent=`.msgw{padding:6px 2px 24px}.msgt{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px}.msgt button{padding:6px 12px;border-radius:99px;background:var(--bg2,rgba(127,127,127,.12));font-size:13px}.msgt button.on{background:var(--accent);color:var(--on-accent)}.msgc{display:flex;gap:10px;align-items:flex-start;padding:10px 6px;border-bottom:1px solid rgba(127,127,127,.15);cursor:pointer}.msgd{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}.msgb{min-width:0;flex:1}.msgb b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msgb span{display:block;opacity:.7;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.msgm{font-size:12px;opacity:.6;white-space:nowrap}.msgx{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:rgba(127,127,127,.1);font-size:14px;white-space:pre-wrap;word-break:break-word}.msgbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.msgp{padding:12px;border-radius:12px;background:rgba(127,127,127,.1);margin:10px 0;font-size:14px}.msgp a.btn{margin:6px 6px 0 0}`;document.head.appendChild(css);
+const _rm=render;render=function(){_rm();if(!S.meta||view.type!=='messages')return;
+  const c=$('#content');$('#qa').hidden=true;$('#qaHint').hidden=true;
+  if(MSG.items===null&&!MSG.busy&&!MSG.err)msgLoad();
+  let h='';
+  if(MSG.chat){const [app,...r]=MSG.chat.split('|');const chat=r.join('|');const its=(MSG.items||[]).filter(x=>x.app===app&&x.chat===chat).sort((a,b)=>a.ts-b.ts);
+    setHead(esc(chat),(MA[app]||[app])[0]);
+    h=`<div class="msgw"><div class="msgbar"><button class="btn ghost sm" data-msg="back">${ic('left')}Назад</button></div>${its.map(x=>`<div class="msgm">${esc(x.sender&&x.sender!==chat?x.sender+' · ':'')}${msgTime(x.ts)}</div><div class="msgx">${esc(x.text)}</div>`).join('')||'<p class="small">Пусто</p>'}</div>`}
+  else{const ch=msgChats();setHead('Сообщения','Входящие из мессенджеров (с телефона)');
+    h=`<div class="msgw"><div class="msgt">${[['all','Все'],...Object.entries(MA).map(([k,v])=>[k,v[0]])].map(([k,l])=>`<button class="${MSG.tab===k?'on':''}" data-msg="tab" data-k="${k}">${l}</button>`).join('')}</div>
+    <div class="msgbar"><button class="btn ghost sm" data-msg="reload">${ic('refresh')}Обновить</button><button class="btn ghost sm" data-msg="link">${ic('phone')||''}Подключить телефон</button><button class="btn ghost sm" data-msg="clear">Очистить</button></div>
+    ${MSG.link?`<div class="msgp"><b>Подключение телефона</b><br>1. Установи на телефоне свежую версию Gradinarian (APK).<br>2. Открой эту страницу на телефоне и нажми «Привязать». Откроется настройка приложения.<br>3. В настройке нажми «Разрешить доступ к уведомлениям» и включи Gradinarian.<br><a class="btn" href="${esc(MSG.link)}">Привязать этот телефон</a><button class="btn ghost" data-msg="copy">Скопировать ссылку</button></div>`:''}
+    ${MSG.err?`<p>⚠️ ${esc(MSG.err)}</p>`:MSG.items===null?'<p class="small">Загрузка…</p>':ch.length?ch.map(x=>`<div class="msgc" data-msg="open" data-k="${esc(x.k)}"><i class="msgd" style="background:${(MA[x.app]||[0,'#888'])[1]}"></i><div class="msgb"><b>${esc(x.chat)}</b><span>${esc((x.last.sender&&x.last.sender!==x.chat?x.last.sender+': ':'')+x.last.text)}</span></div><div class="msgm">${msgTime(x.last.ts)}${x.n>1?'<br>'+x.n:''}</div></div>`).join(''):`<p class="small">Сообщений пока нет. Нажми «Подключить телефон» и включи доступ к уведомлениям. Новые сообщения появятся здесь.</p>`}</div>`}
+  c.innerHTML=h};
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-msg]');if(!b)return;const a=b.dataset.msg;
+  if(a==='tab'){MSG.tab=b.dataset.k;render()}
+  else if(a==='open'){MSG.chat=b.dataset.k;render()}
+  else if(a==='back'){MSG.chat=null;render()}
+  else if(a==='reload'){MSG.items=null;MSG.err='';msgLoad()}
+  else if(a==='clear'){if(!confirm('Удалить все сохранённые сообщения?'))return;try{await msgPost('clear');MSG.items=[];render()}catch(er){toast(er.message)}}
+  else if(a==='link'){try{const d=await msgPost('token');MSG.link='gradinarian-msg://connect?token='+encodeURIComponent(d.token);render()}catch(er){toast(er.message)}}
+  else if(a==='copy'){try{await navigator.clipboard.writeText(MSG.link);toast('Ссылка скопирована')}catch{toast('Не удалось скопировать')}}
+});
+}

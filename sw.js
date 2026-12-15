@@ -1,5 +1,5 @@
 // Сервис-воркер: установка сайта как приложения и работа без интернета
-const C='plan-v17';
+const C='plan-v18';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(clients.claim()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
