@@ -1949,12 +1949,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sqa:not([hidden
 // ===== Сообщения: WhatsApp, Viber, Telegram, VK (уведомления с телефона) =====
 {
 const MSGW='https://gradinarity-msg.gradinarnick.workers.dev';
-const MSG={tab:'all',items:null,busy:false,err:'',chat:null,link:null};
+const MSG={tab:'me',items:null,busy:false,err:'',chat:null,link:null};
 const MA={whatsapp:['WhatsApp','#25d366'],viber:['Viber','#7360f2'],telegram:['Telegram','#2aabee'],vk:['ВКонтакте','#0077ff']};
 const msgPost=async(p,extra={})=>{const u=auth.currentUser;if(!u)throw new Error('Сначала войдите в аккаунт');const idToken=await u.getIdToken();const r=await fetch(MSGW+'/'+p,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({idToken,...extra})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||('Сервер недоступен ('+r.status+')'));return d};
 const msgLoad=async()=>{MSG.busy=true;try{const d=await msgPost('list');MSG.items=(d.items||[]).sort((a,b)=>b.ts-a.ts);MSG.err=''}catch(e){MSG.err=e.message}MSG.busy=false;if(view.type==='messages')render()};
 const msgTime=ts=>{const d=new Date(ts),n=new Date();const same=d.toDateString()===n.toDateString();return same?pad(d.getHours())+':'+pad(d.getMinutes()):pad(d.getDate())+'.'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
-const msgChats=()=>{const m=new Map();for(const it of MSG.items||[]){if(MSG.tab!=='all'&&it.app!==MSG.tab)continue;const k=it.app+'|'+it.chat;let c=m.get(k);if(!c){c={k,app:it.app,chat:it.chat,last:it,n:0};m.set(k,c)}c.n++}return [...m.values()]};
+const msgChats=()=>{const m=new Map();for(const it of MSG.items||[]){if(MSG.tab==='me'){if(it.rel!=='me')continue}else if(MSG.tab!=='all'&&it.app!==MSG.tab)continue;const k=it.app+'|'+it.chat;let c=m.get(k);if(!c){c={k,app:it.app,chat:it.chat,last:it,n:0};m.set(k,c)}c.n++}return [...m.values()]};
 VIEWS.messages=['Сообщения','mail'];
 SIDE_TOP.splice(SIDE_TOP.indexOf('habits')+1,0,'messages');
 {const i=MORE_L.findIndex(x=>x[0]==='habits');MORE_L.splice(i+1,0,['messages','Сообщения','mail'])}
@@ -1965,12 +1965,12 @@ const _rm=render;render=function(){_rm();if(!S.meta||view.type!=='messages')retu
   let h='';
   if(MSG.chat){const [app,...r]=MSG.chat.split('|');const chat=r.join('|');const its=(MSG.items||[]).filter(x=>x.app===app&&x.chat===chat).sort((a,b)=>a.ts-b.ts);
     setHead(esc(chat),(MA[app]||[app])[0]);
-    h=`<div class="msgw"><div class="msgbar"><button class="btn ghost sm" data-msg="back">${ic('left')}Назад</button></div>${its.map(x=>`<div class="msgm">${esc(x.sender&&x.sender!==chat?x.sender+' · ':'')}${msgTime(x.ts)}</div><div class="msgx">${esc(x.text)}</div>`).join('')||'<p class="small">Пусто</p>'}</div>`}
+    h=`<div class="msgw"><div class="msgbar"><button class="btn ghost sm" data-msg="back">${ic('left')}Назад</button></div>${its.map(x=>`<div class="msgm">${esc(x.sender&&x.sender!==chat?x.sender+' · ':'')}${msgTime(x.ts)}${x.rel==='me'?' · касается тебя':x.rel==='noise'?' · шум':''}</div><div class="msgx">${esc(x.text)}<br><button class="btn ghost sm" data-msg="task" data-k="${esc(x.key)}">${ic('plus')}В задачу</button></div>`).join('')||'<p class="small">Пусто</p>'}</div>`}
   else{const ch=msgChats();setHead('Сообщения','Входящие из мессенджеров (с телефона)');
-    h=`<div class="msgw"><div class="msgt">${[['all','Все'],...Object.entries(MA).map(([k,v])=>[k,v[0]])].map(([k,l])=>`<button class="${MSG.tab===k?'on':''}" data-msg="tab" data-k="${k}">${l}</button>`).join('')}</div>
+    h=`<div class="msgw"><div class="msgt">${[['me','Мне'],['all','Все'],...Object.entries(MA).map(([k,v])=>[k,v[0]])].map(([k,l])=>`<button class="${MSG.tab===k?'on':''}" data-msg="tab" data-k="${k}">${l}</button>`).join('')}</div>
     <div class="msgbar"><button class="btn ghost sm" data-msg="reload">${ic('refresh')}Обновить</button><button class="btn ghost sm" data-msg="link">${ic('phone')||''}Подключить телефон</button><button class="btn ghost sm" data-msg="clear">Очистить</button></div>
     ${MSG.link?`<div class="msgp"><b>Подключение телефона</b><br>1. Установи на телефоне свежую версию Gradinarian (APK).<br>2. Открой эту страницу на телефоне и нажми «Привязать». Откроется настройка приложения.<br>3. В настройке нажми «Разрешить доступ к уведомлениям» и включи Gradinarian.<br><a class="btn" href="${esc(MSG.link)}">Привязать этот телефон</a><button class="btn ghost" data-msg="copy">Скопировать ссылку</button></div>`:''}
-    ${MSG.err?`<p>⚠️ ${esc(MSG.err)}</p>`:MSG.items===null?'<p class="small">Загрузка…</p>':ch.length?ch.map(x=>`<div class="msgc" data-msg="open" data-k="${esc(x.k)}"><i class="msgd" style="background:${(MA[x.app]||[0,'#888'])[1]}"></i><div class="msgb"><b>${esc(x.chat)}</b><span>${esc((x.last.sender&&x.last.sender!==x.chat?x.last.sender+': ':'')+x.last.text)}</span></div><div class="msgm">${msgTime(x.last.ts)}${x.n>1?'<br>'+x.n:''}</div></div>`).join(''):`<p class="small">Сообщений пока нет. Нажми «Подключить телефон» и включи доступ к уведомлениям. Новые сообщения появятся здесь.</p>`}</div>`}
+    ${MSG.err?`<p>⚠️ ${esc(MSG.err)}</p>`:MSG.items===null?'<p class="small">Загрузка…</p>':ch.length?ch.map(x=>`<div class="msgc" data-msg="open" data-k="${esc(x.k)}"><i class="msgd" style="background:${(MA[x.app]||[0,'#888'])[1]}"></i><div class="msgb"><b>${esc(x.chat)}</b><span>${esc((x.last.sender&&x.last.sender!==x.chat?x.last.sender+': ':'')+x.last.text)}</span></div><div class="msgm">${msgTime(x.last.ts)}${x.n>1?'<br>'+x.n:''}</div></div>`).join(''):`<p class="small">${MSG.tab==='me'?'Здесь появятся сообщения, которые касаются лично тебя. Остальные во вкладке «Все». ':''}Если сообщений нет совсем, нажми «Подключить телефон» и включи доступ к уведомлениям. Новые сообщения появятся здесь.</p>`}</div>`}
   c.innerHTML=h};
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-msg]');if(!b)return;const a=b.dataset.msg;
   if(a==='tab'){MSG.tab=b.dataset.k;render()}
@@ -1979,6 +1979,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.c
   else if(a==='reload'){MSG.items=null;MSG.err='';msgLoad()}
   else if(a==='clear'){if(!confirm('Удалить все сохранённые сообщения?'))return;try{await msgPost('clear');MSG.items=[];render()}catch(er){toast(er.message)}}
   else if(a==='link'){try{const d=await msgPost('token');MSG.link='gradinarian-msg://connect?token='+encodeURIComponent(d.token);render()}catch(er){toast(er.message)}}
+  else if(a==='task'){const it=(MSG.items||[]).find(x=>x.key===b.dataset.k);if(it){newTask({title:(it.chat+': '+it.text).slice(0,120),note:'Из '+((MA[it.app]||[it.app])[0])+', '+msgTime(it.ts)+'\n'+it.text});toast('Задача создана во «Входящих»')}}
   else if(a==='copy'){try{await navigator.clipboard.writeText(MSG.link);toast('Ссылка скопирована')}catch{toast('Не удалось скопировать')}}
 });
 }
