@@ -39,18 +39,21 @@ jobs:
           KS_PASS: ${{ env.KS_KEY }}
           VCODE: ${{ github.run_number }}
           VNAME: 1.${{ github.run_number }}
-        run: gradle assembleGradinarianRelease assembleCenterRelease --no-daemon --stacktrace
+        run: gradle assembleGradinarianRelease assembleCenterRelease assembleFinanceRelease --no-daemon --stacktrace
       - run: |
           cp android/app/build/outputs/apk/gradinarian/release/app-gradinarian-release.apk Gradinarian.apk
           cp android/app/build/outputs/apk/center/release/app-center-release.apk MoyCentr.apk
+          cp android/app/build/outputs/apk/finance/release/app-finance-release.apk Finansy.apk
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.${{ github.run_number }}
           name: Gradinarian 1.${{ github.run_number }}
           body: |
-            Два Android-приложения. Ставятся и обновляются через Obtainium.
+            Android-приложения. Ставятся и обновляются через Obtainium.
             - Gradinarian.apk — планировщик с календарём
             - MoyCentr.apk — «Мой центр» (общее приложение)
+            - Finansy.apk — учёт доходов и расходов
           files: |
             Gradinarian.apk
             MoyCentr.apk
+            Finansy.apk

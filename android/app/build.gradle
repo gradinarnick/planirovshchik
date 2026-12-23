@@ -20,6 +20,11 @@ android {
             applicationId 'io.github.gradinarnick.moycentr'
             manifestPlaceholders = [appLabel: '\u041c\u043e\u0439 \u0446\u0435\u043d\u0442\u0440', startUrl: 'https://gradinarnick.github.io/center/', pathPrefix: '/center']
         }
+        finance {
+            dimension 'app'
+            applicationId 'io.github.gradinarnick.finansy'
+            manifestPlaceholders = [appLabel: '\u0424\u0438\u043d\u0430\u043d\u0441\u044b', startUrl: 'https://gradinarnick.github.io/center/finance/', pathPrefix: '/center/finance']
+        }
     }
     signingConfigs {
         release {
